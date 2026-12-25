@@ -1,3 +1,4 @@
+import type { SystemUi } from './kit'
 import type { OrderStage, Payment, QuoteState, Role, Stage, Text } from '@sys/core'
 type Tone = 'good' | 'warn' | 'bad' | 'info' | 'mute'
 const T = (ar: string, en: string): Text => ({ ar, en })
@@ -23,4 +24,9 @@ export const ACTION: Record<string, Text> = {
   'quote.created': T('عمل عرض', 'Created quote'), 'quote.sent': T('بعت عرض', 'Sent quote'), 'quote.approved': T('موافقة على عرض', 'Quote approved'), 'quote.declined': T('رفض عرض', 'Quote declined'),
   'customer.created': T('ضاف زبون', 'Added customer'), 'order.paid': T('سجّل دفعة', 'Recorded payment'), 'user.saved': T('عدّل موظف', 'Saved team member'), 'settings.saved': T('عدّل الإعدادات', 'Saved settings'), 'site.request': T('طلب من الموقع', 'Website request'),
   'product.saved': T('عدّل منتج', 'Saved product'), 'prices.imported': T('استورد أسعار', 'Imported prices'), 'prices.adjusted': T('عدّل أسعار', 'Adjusted prices'), 'prices.undone': T('رجّع أسعار', 'Undid prices'), 'fabric.saved': T('عدّل قماش', 'Saved fabric'), 'option.saved': T('عدّل إضافة', 'Saved option'),
+}
+
+/** Adds a system's extra units, log actions and sources. Each app runs one system, so this happens once, at start. */
+export function addLabels({ units, actions, sources }: NonNullable<SystemUi['labels']>) {
+  Object.assign(UNIT_OF, units); Object.assign(ACTION, actions); Object.assign(SOURCE, sources)
 }
