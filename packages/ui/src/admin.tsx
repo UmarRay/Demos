@@ -55,7 +55,7 @@ export function OrderPage({ id }: { id: string }) {
 }
 
 // ---------- reports ----------
-const Bars = ({ rows }: { rows: { label: string; value: number; text: string }[] }) => {
+export const Bars = ({ rows }: { rows: { label: string; value: number; text: string }[] }) => {
   const top = Math.max(1, ...rows.map(r => r.value))
   return <div className="bars">{rows.map((r, i) => <div key={i}><span>{r.label}</span><i><b style={{ width: `${(r.value / top) * 100}%` }} /></i><strong>{r.text}</strong></div>)}</div>
 }

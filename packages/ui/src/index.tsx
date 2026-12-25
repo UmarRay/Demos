@@ -3,7 +3,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type Rea
 import { createRoot } from 'react-dom/client'
 import { ActivityPage, OrderPage, Orders, Platform, Reports, SettingsPage, Suppliers, Team } from './admin'
 import { CustomerQuote } from './customer'
-import { AppContext, Button, Empty, Icon, Loaded, TextField, go, useAction, useApi, useApp, useRoute, type IconName, type Me, type RawCall, type SystemUi } from './kit'
+import { AppContext, Button, Empty, Icon, Loaded, TextField, go, useAction, useApi, useApp, useRoute, type IconName, type Me, type RawCall, type ScreenId, type SystemUi } from './kit'
 import { ROLE, addLabels } from './labels'
 import { PrintOrder, PrintQuote } from './print'
 import { Calendar, CustomerPage, Customers, QuotePage, Quotes, Today } from './sales'
@@ -11,6 +11,9 @@ import './styles.css'
 
 export * from './kit'
 export * from './labels'
+export { Bars } from './admin'
+export { Sheet } from './print'
+export { CustomerForm, StateBadge, VisitForm, waLink } from './sales'
 
 const T = (ar: string, en: string): Text => ({ ar, en })
 const DEMO_ROLES: Role[] = ['owner', 'sales', 'workshop', 'platform']
@@ -72,11 +75,17 @@ function Shell({ route }: { route: string[] }) {
     { id: 'settings', label: T('الإعدادات', 'Settings'), icon: 'settings', on: has('admin') },
     { id: 'activity', label: T('السجل', 'Activity'), icon: 'log', on: has('admin') },
   ]
+  for (const i of items) {
+    const own = ui.screens?.[i.id as ScreenId]
+    if (own === null) i.on = false
+    else if (own) Object.assign(i, { label: own.label ?? i.label, icon: own.icon ?? i.icon })
+  }
   const shown = items.filter(i => i.on)
   const extra = ui.pages.find(p => p.id === page && has(p.need))
   const allowed = platform || items.some(i => i.on && (i.id === page || i.also === page))
   const id = route[2]
-  const view: ReactNode = platform ? <Platform /> : !allowed ? <Empty>{t('ما عندك صلاحية لهالصفحة', 'You do not have access to this page')}</Empty> : extra ? <extra.Page /> : {
+  const own = Object.hasOwn(ui.screens ?? {}, page) ? ui.screens![page as ScreenId] : undefined
+  const view: ReactNode = platform ? <Platform /> : !allowed ? <Empty>{t('ما عندك صلاحية لهالصفحة', 'You do not have access to this page')}</Empty> : extra ? <extra.Page /> : own ? <own.Page id={id} key={`${page} ${id}`} /> : {
     today: <Today />, customers: <Customers start={id} />, customer: <CustomerPage id={id} key={id} />, quotes: <Quotes />, quote: <QuotePage id={id} key={id} />, calendar: <Calendar />,
     orders: <Orders />, order: <OrderPage id={id} key={id} />, suppliers: <Suppliers />, reports: <Reports />, team: <Team />, settings: <SettingsPage />, activity: <ActivityPage />,
   }[page]
@@ -91,10 +100,13 @@ function Router() {
   const { me, ui } = useApp()
   const route = useRoute()
   const [view, a, b] = route
-  if (view === 'q' && a) return <CustomerQuote token={a} key={a} />
+  if (view === 'q' && a) return ui.CustomerLink ? <ui.CustomerLink token={a} key={a} /> : <CustomerQuote token={a} key={a} />
   if (view === 'site' && a) return <ui.Site slug={a} key={a} />
   if (view === 'login') return <Login />
-  if (me.user && view === 'print' && b && me.company) return a === 'quote' ? <PrintQuote id={b} /> : <PrintOrder id={b} kind={a === 'invoice' ? 'invoice' : 'factory'} />
+  if (me.user && view === 'print' && b && me.company) {
+    const Own = Object.hasOwn(ui.prints ?? {}, a) ? ui.prints![a] : undefined
+    return Own ? <Own id={b} /> : a === 'quote' ? <PrintQuote id={b} /> : <PrintOrder id={b} kind={a === 'invoice' ? 'invoice' : 'factory'} />
+  }
   if (me.user && (view === 'app' || view === 'platform')) return <Shell route={route} />
   if (me.demo) return <Start />
   return me.user ? <Shell route={['app']} /> : <Login />
