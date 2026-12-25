@@ -31,6 +31,8 @@ export interface SystemUi {
   errors?: Record<string, Text>
   /** Adds a button to the order page that opens one of the system's own pages, as #app-<page>-<order id>. */
   orderLink?: { page: string; label: Text }
+  /** A larger drawing of one line, such as a floor plan with sizes. Staff see it on paper, customers on their quote page. */
+  LineDrawing?: ComponentType<{ input: unknown; slug?: string; on: 'customer' | 'quote' | 'factory' }>
   Site: ComponentType<{ slug: string }>
   /** Standard staff screens this system replaces with its own, or leaves out with null. */
   screens?: Partial<Record<ScreenId, { label?: Text; icon?: IconName; Page: ComponentType<{ id: string }> } | null>>
