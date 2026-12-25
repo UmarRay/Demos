@@ -9,6 +9,7 @@ import { PrintOrder, PrintQuote } from './print'
 import { Calendar, CustomerPage, Customers, QuotePage, Quotes, Today } from './sales'
 import './styles.css'
 
+export * from './booking'
 export * from './kit'
 export * from './labels'
 export { Bars, SupplierOrders } from './admin'

@@ -100,6 +100,7 @@ function approve(system: System, ctx: Ctx, q: Quote, v: QuoteVersion, picked: st
   Object.assign(v, { status: 'approved', picked: picked.filter(p => options.includes(p)), decidedAt: ctx.now.toISOString(), signedBy, signature })
   q.versions = q.versions.filter(x => x.n <= v.n) // an unsent newer draft is void
   const lines = v.lines.filter(l => l.status === 'included' || l.status === 'internal' || v.picked.includes(l.id))
+    .map(l => ({ ...l, calc: { ...l.calc, specs: l.calc.specs.filter(x => !x.offer) } }))
   const order: Order = {
     id: randomId(), companyId: q.companyId, number: nextNumber(ctx, 'O'), quoteId: q.id, versionN: v.n, customerId: q.customerId, ownerId: q.ownerId,
     createdAt: ctx.now.toISOString(), stage: 'confirmed', history: [{ at: ctx.now.toISOString(), by: signedBy, stage: 'confirmed' }],
@@ -126,6 +127,12 @@ export function coreMethods(system: System) {
     const p = system.lineInput.safeParse(input)
     if (!p.success) throw new AppError('invalid', 422, p.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '))
     return system.price(ctx.store, ctx.company!, p.data)
+  }
+  /** Visitors choose from the catalog. Free lines, where a person types the price, are for staff. */
+  const visitorInput = (raw: unknown) => {
+    const p = (system.visitorInput ?? system.lineInput).safeParse(raw)
+    if (!p.success || (p.data && typeof p.data === 'object' && ('price' in p.data || 'cost' in p.data))) throw new AppError('invalid', 422)
+    return p.data as unknown
   }
   const names = (ctx: AuthedCtx) => new Map(ctx.store.list<Customer>('customers', ctx.company.id).map(c => [c.id, c.name]))
   const today = (ctx: Ctx) => dayOf(ctx.now)
@@ -465,7 +472,10 @@ export function coreMethods(system: System) {
       ctx.store.put('customers', customer)
       if (i.visit) ctx.store.put<Appointment>('appointments', { id: randomId(), companyId: company.id, customerId: customer.id, userId: null, kind: 'measure', start: i.visit, mins: company.settings.visitMins, status: 'requested', note: '' })
       if (i.windows.length) {
-        const lines = i.windows.map((w): Line => ({ id: randomId(), room: w.room, qty: w.qty, status: 'included', note: '', input: system.lineInput.parse(w.input), calc: price(ctx, w.input) }))
+        const lines = i.windows.map((w): Line => {
+          const input = visitorInput(w.input)
+          return { id: randomId(), room: w.room, qty: w.qty, status: 'included', note: '', input, calc: price(ctx, input) }
+        })
         ctx.store.put('quotes', draftQuote(ctx, customer.id, '', lines))
       }
       ctx.log('site.request', i.name)
