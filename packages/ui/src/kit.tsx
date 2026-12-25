@@ -1,6 +1,6 @@
 import {
   can, currencyDigits, formatMoney, fromMinor, fromMm, toMinor, toMm, tx,
-  type Client, type CoreMethods, type Lang, type Order, type Out, type Permission, type Quote, type Text, type Unit,
+  type Client, type CoreMethods, type Lang, type Line, type Order, type Out, type Permission, type Quote, type Text, type Unit,
 } from '@sys/core'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react'
 
@@ -13,7 +13,8 @@ export interface SystemUi {
   tagline: Text
   LineEditor: ComponentType<{ value: unknown; onChange(input: unknown): void }>
   LinePicture: ComponentType<{ input: unknown; slug?: string }>
-  newInput(call: RawCall): Promise<unknown>
+  /** The input a new line opens with. from: the quote it is added to, so it can start like the lines before it. */
+  newInput(call: RawCall, from?: { customerId: string; lines: Line[] }): Promise<unknown>
   /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
   words?: Record<string, Text>
   /** Extra screens in the staff app, shown to people with the permission, or with any one of several. */
