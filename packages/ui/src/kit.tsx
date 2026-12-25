@@ -19,6 +19,8 @@ export interface SystemUi {
   /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
   words?: Record<string, Text>
   Site: ComponentType<{ slug: string }>
+  /** Extra doors on the demo's start page and in its top bar. */
+  demoLinks?: { label: Text; about: Text; hash: string }[]
 }
 interface AppState {
   ui: SystemUi; call: RawCall; lang: Lang; setLang(l: Lang): void; me: Me; refresh(): Promise<void>

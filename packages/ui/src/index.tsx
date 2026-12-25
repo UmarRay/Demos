@@ -16,11 +16,11 @@ const T = (ar: string, en: string): Text => ({ ar, en })
 const DEMO_ROLES: Role[] = ['owner', 'sales', 'workshop', 'platform']
 
 function DemoBar() {
-  const { t, tx, call, refresh, me, resetDemo } = useApp()
+  const { t, tx, ui, call, refresh, me, resetDemo } = useApp()
   const { busy, act } = useAction()
   const enter = (role: Role) => act(async () => { await call('auth.demo', { role }); await refresh(); go(role === 'platform' ? 'platform' : 'app') })
   return <nav className="demobar noprint" aria-label={t('التنقل بين الواجهات', 'Switch views')}><b>{t('نسخة تجريبية', 'Demo')}</b>
-    <a href="#site-demo">{t('موقع الزبائن', 'Public site')}</a><a href="#q-demoquote">{t('عرض وصل لزبون', 'A customer’s quote')}</a>
+    <a href="#site-demo">{t('موقع الزبائن', 'Public site')}</a><a href="#q-demoquote">{t('عرض وصل لزبون', 'A customer’s quote')}</a>{ui.demoLinks?.map(l => <a key={l.hash} href={`#${l.hash}`}>{tx(l.label)}</a>)}
     {DEMO_ROLES.map(r => <button key={r} type="button" disabled={busy} aria-current={me.user?.role === r ? 'true' : undefined} onClick={() => enter(r)}>{tx(ROLE[r])}</button>)}
     {resetDemo && <button type="button" onClick={resetDemo}>{t('رجّع البيانات الأصلية', 'Reset data')}</button>}</nav>
 }
@@ -32,6 +32,7 @@ function Start() {
   const doors: [Text, Text, () => void][] = [
     [T('موقع الزبائن', 'Public site'), T('حاسبة سعر فورية وحجز موعد قياس', 'Instant price and booking a visit'), () => go('site-demo')],
     [T('رابط عرض السعر', 'Quote link'), T('اللي بيوصل للزبون: خيارات وتوقيع ومتابعة', 'What the customer gets: options, signature, tracking'), () => go('q-demoquote')],
+    ...(ui.demoLinks ?? []).map((l): [Text, Text, () => void] => [l.label, l.about, () => go(l.hash)]),
     [T('موظف المبيعات', 'Salesperson'), T('زبائن ومقاسات وعروض من الهاتف', 'Customers, measuring and quotes from a phone'), () => enter('sales')],
     [T('الأدمن', 'Admin'), T('أسعار وموردين وموظفين وتقارير', 'Prices, suppliers, team and reports'), () => enter('owner')],
     [T('الورشة', 'Workshop'), T('طلبات ومقاسات بلا أسعار', 'Orders and sizes without prices'), () => enter('workshop')],
