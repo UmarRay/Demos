@@ -14,6 +14,8 @@ export interface SystemUi {
   LineEditor: ComponentType<{ value: unknown; onChange(input: unknown): void }>
   LinePicture: ComponentType<{ input: unknown; slug?: string }>
   newInput(call: RawCall): Promise<unknown>
+  /** A larger drawing of one line, such as a floor plan with sizes. Staff see it on paper, customers on their quote page. */
+  LineDrawing?: ComponentType<{ input: unknown; slug?: string; on: 'customer' | 'quote' | 'factory' }>
   /** Extra screens in the staff app, shown to people with the permission. */
   pages: { id: string; label: Text; icon: IconName; need: Permission; Page: ComponentType }[]
   Site: ComponentType<{ slug: string }>
