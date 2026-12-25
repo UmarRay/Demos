@@ -4,7 +4,7 @@ import { Button, Loaded, useApi, useApp, useLoad } from './kit'
 import { PAY } from './labels'
 import { TotalsBox } from './sales'
 
-function Sheet({ title, number, date: when, to, back, children }: { title: string; number: string; date: string; to: string[]; back: string; children: ReactNode }) {
+export function Sheet({ title, number, date: when, to, back, children }: { title: string; number: string; date: string; to: string[]; back: string; children: ReactNode }) {
   const { t, tx, me, date, installed } = useApp()
   const c = me.company!
   return <div className="paperwrap"><div className="noprint row"><a className="btn plain" href={`#${back}`}>{t('رجوع', 'Back')}</a>{installed ? <Button kind="main" onClick={() => print()}>{t('طباعة أو حفظ PDF', 'Print or save as PDF')}</Button> : <span>{t('الطباعة وحفظ PDF بيشتغلوا بالنسخة المركّبة على سيرفر.', 'Printing and PDF work in the installed version.')}</span>}</div>
@@ -31,7 +31,7 @@ export function PrintOrder({ id, kind }: { id: string; kind: 'factory' | 'invoic
   const data = useLoad(() => api('orders.get', { id }), [id])
   return <Loaded from={data}>{({ order: o, customer }) => {
     if (kind === 'factory') return <Sheet title={t('ورقة الورشة', 'Workshop sheet')} number={o.number} date={o.createdAt} to={[customer.name, customer.address, `${t('التسليم', 'Due')} ${date(o.due)}`]} back={`app-order-${id}`}>
-      {o.lines.map((l, i) => <section key={l.id} className="job"><h2>{i + 1}. {l.room && `${l.room}: `}{tx(l.calc.title)} × {l.qty}</h2><dl>{l.calc.specs.map((s, n) => <div key={n}><dt>{tx(s.label)}</dt><dd>{tx(s.value)}</dd></div>)}</dl>{ui.LineDrawing && <ui.LineDrawing input={l.input} on="factory" />}{l.note && <p><b>{t('ملاحظة:', 'Note:')}</b> {l.note}</p>}<p className="ticks"><span>{t('انقص', 'Cut')}</span><span>{t('انخيّط', 'Made')}</span><span>{t('انفحص', 'Checked')}</span></p></section>)}{o.workNote && <p>{o.workNote}</p>}</Sheet>
+      {o.lines.map((l, i) => <section key={l.id} className="job"><h2>{i + 1}. {l.room && `${l.room}: `}{tx(l.calc.title)} × {l.qty}</h2><dl>{l.calc.specs.map((s, n) => <div key={n}><dt>{tx(s.label)}</dt><dd>{tx(s.value)}</dd></div>)}</dl>{ui.LineDrawing && <ui.LineDrawing input={l.input} on="factory" />}{l.note && <p><b>{t('ملاحظة:', 'Note:')}</b> {l.note}</p>}<p className="ticks"><span>{t('انقص', 'Cut')}</span><span>{t('انعمل', 'Made')}</span><span>{t('انفحص', 'Checked')}</span></p></section>)}{o.workNote && <p>{o.workNote}</p>}</Sheet>
     const paid = o.payments.reduce((n, p) => n + p.amount, 0)
     return <Sheet title={t('فاتورة', 'Invoice')} number={o.number.replace('O-', 'INV-')} date={o.createdAt} to={[customer.name, customer.address, customer.phone]} back={`app-order-${id}`}>
       <Items lines={o.lines.filter(l => l.status !== 'internal')} currency={o.currency} />
