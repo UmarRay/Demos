@@ -12,7 +12,7 @@
 - The server prices every line. The browser never sends a price, except on a free line.
 - A quote line stores its calculated price. Catalog changes never touch saved quotes; only an explicit reprice does.
 - A sent version is never edited: a change opens a new version. An approved quote is locked.
-- Cost and margin need the `costs` permission and must never reach a public method. `publicLines` and `withoutCosts` do this; extend them when adding a cost field.
+- Cost and margin need the `costs` permission and must never reach a public method. `publicLines` and `withoutCosts` do this; extend them when adding a cost field. In a line's input, name a typed cost `cost` and the core hides it; hide other private fields with `System.publicInput`.
 - Read records through `owned()` or `mine()` so that companies and salespeople see only their own.
 - `run` in a method is synchronous and all-or-nothing. Methods that hash passwords use `slow()` and group writes with `store.atomic`.
 
