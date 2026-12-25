@@ -1,0 +1,51 @@
+:root {
+  --bg: light-dark(#ffffff, #0d1715); --ink: light-dark(#14251f, #e6f0ec); --soft: light-dark(#51675f, #a3bab2);
+  --panel: light-dark(#ffffff, #14221f); --line: light-dark(#d5e0dc, #2f4540); --tint: light-dark(#e9f1ee, #1b2e29);
+  --brand: #1f4a43; --link: light-dark(#1f5c52, #8fd3c3); --accent: #f0a58f; --on-accent: #2b1410;
+}
+/* The shared sheet has some fixed tones of its first system. */
+.btn.main:hover:not(:disabled) { background: #2b6359 }
+input, select, textarea, .suffixed { border-color: light-dark(#7f978f, #5d7a71) } .suffixed input { border: 0 }
+.side a, .side button { color: #e3f0ec } .start .fine { color: #c4ddd6 } .doors button { color: #14251f }
+.demobar :is(a, button):hover, .demobar [aria-current] { background: #2b141022 } .toast { background: #14251f } .toast.bad { background: #8f1d1b }
+.paperwrap { background: light-dark(#dce6e2, #08100e) } .sign canvas { border-color: #7f978f }
+
+.art, .plan, .slabs { display: block; width: 100%; height: auto }
+.ground { fill: light-dark(#dfe5e2, #1c2a27) } .wallback { fill: light-dark(#f1f4f2, #263733) } .wallside { fill: light-dark(#e7ecea, #21302d) }
+.seam { stroke: #000; stroke-opacity: .5; stroke-width: 7; fill: none }
+
+.paperboard { background: light-dark(#f4f7f6, #101c19); border: 1px solid var(--line); border-radius: 12px; overflow: hidden } .paperboard .plan { max-height: 62vh } .drawing .plan { touch-action: none; cursor: crosshair } .drawing .plan * { pointer-events: none }
+.plan text { fill: var(--ink); font-family: var(--body); font-variant-numeric: tabular-nums } .plan .letter { fill: var(--link); font-weight: 700 }
+.plan .rim { stroke: #0008 } .plan .mark { stroke: light-dark(#8ba099, #6b857c) } .plan .edge .mark { stroke: #d2694c } .plan .splash .mark { stroke: #2f7f9e } .plan .fall .mark { stroke: #7d57a8 } .plan .raw .mark { stroke: light-dark(#8ba099, #6b857c) } .plan .on .mark { stroke: var(--accent) }
+.plan .num circle { fill: #14251f } .plan .num text { fill: #fff } .plan .num { pointer-events: none } .plan .grab { stroke: transparent } .plan .cutgrab { fill: transparent; stroke: none } .plan .cutgrab.on { stroke: #d2694c } .plan .handle { fill: #fff; stroke: var(--brand) } .ghost { fill: #1f4a4333; stroke: var(--brand) }
+.plan.live :is(.stonepiece, .cutgrab, .handle) { touch-action: none; cursor: grab } .plan.live .grab { cursor: pointer; touch-action: none } .plan.live .edge text { pointer-events: none }
+.board2, .counter { display: grid; gap: 12px } .board2 .tools small { flex: 1 1 100% }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--soft) } .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-inline-end: 6px; vertical-align: 3px }
+.inspector { display: grid; gap: 12px } .inspector h3 { margin-bottom: 4px } .inspector h4 { margin: 12px 0 0; font-size: 15px } .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 12px }
+.edgerow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0 10px; align-items: end; border-top: 1px solid var(--line); padding-block: 4px } .edgerow:has(> b) { grid-template-columns: 28px repeat(auto-fit, minmax(120px, 1fr)) } .edgerow > b { padding-bottom: 16px; color: var(--link) } .edgerow.on { background: var(--tint); border-radius: 8px; padding-inline: 8px } .edgerow .iconbtn { margin-bottom: 6px } .edgerow .check { margin-bottom: 6px } .adder { max-width: 320px }
+
+.slabs { user-select: none } .slabbed { fill: #0003; stroke: light-dark(#51675f, #a3bab2) } .spare { fill: none; stroke: light-dark(#7f978f, #5d7a71) } .rest { opacity: .32 } .part.live { cursor: grab; touch-action: none } .part.moving { opacity: .75 }
+.part .blank { fill: none; stroke: #0006; stroke-dasharray: 20 14 } .part .cutline { fill: none; stroke: #12211d } .part .frame { fill: transparent; stroke: none } .part.on .frame { stroke: var(--accent) } .part text { font-family: var(--body); font-weight: 600; fill: #14251f; stroke: #fff; paint-order: stroke; stroke-linejoin: round }
+.drawn { display: grid; gap: 12px; margin-block: 12px; max-width: 560px } .drawn .plan { background: light-dark(#f4f7f6, #101c19); border-radius: 10px } .paper .drawn .plan { background: #f4f7f6 }
+
+.swatch { display: block; width: 100%; height: 100%; border-radius: 8px } .stones { display: grid; gap: 10px }
+.swatches2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px } .swatches2 button { background: none; border: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; text-align: start; align-content: start } .swatches2 .swatch { height: 58px; box-shadow: 0 0 0 1px var(--line) } .swatches2 [aria-pressed='true'] .swatch { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent) } .swatches2 [aria-pressed='true'] span { font-weight: 600 }
+.profile { width: 34px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; flex: none } .profiles button { display: inline-flex; gap: 8px; align-items: center } .bigprofile .profile { width: 90px; height: 70px }
+.compare { display: grid; gap: 12px } .wantlist li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--line) } .wantlist .swatch { height: 48px }
+
+.stonecards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px } .stonecards article { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel) } .stonecards .off { opacity: .6 } .stonecards article > div:last-child { padding: 16px; display: grid; gap: 8px; justify-items: start } .strip { display: flex; height: 110px } .strip .swatch { border-radius: 0 } .pic { background: light-dark(#f4f7f6, #101c19); height: 190px } .pic .art { height: 100% }
+.contents { display: contents } .formrow { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 0 12px; align-items: end } .formrow.wide { grid-template-columns: repeat(4, 1fr) 44px; border-top: 1px solid var(--line) } .formrow .iconbtn { margin-bottom: 6px }
+.colorcard { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; border-top: 1px solid var(--line); padding-block: 14px } .colorcard > .swatch { height: 100px } .colorcard > .row { grid-column: 1 / -1 } .colorcard input[type='color'] { width: 56px; padding: 3px; flex: none } .hidden { position: absolute; width: 1px !important; min-height: 0 !important; height: 1px; opacity: 0; padding: 0 !important }
+.raterow { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 1fr; gap: 0 12px; align-items: center; border-top: 1px solid var(--line) } .raterow > b { font-weight: 500 } form h3 { margin-top: 20px }
+.cutgroup { max-width: 900px; margin-bottom: 36px; display: grid; gap: 12px } .paper .cutgroup { break-inside: avoid }
+
+.studio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) } .stage { background: light-dark(#dfe5e2, #1c2a27); position: sticky; top: 0; height: 100vh; max-height: 820px; display: grid; grid-template-rows: minmax(0, 1fr) auto } .stage .art { height: 100% }
+.maker { padding: 32px clamp(16px, 3vw, 48px); display: grid; gap: 14px; align-content: start } .maker h1 { font-size: clamp(28px, 3.4vw, 42px) } .maker h2 { margin-top: 14px }
+.shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px } .shapes button { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 0 0 8px; overflow: hidden; font-size: 14px } .shapes button:hover { border-color: var(--link) } .shapes .art { height: 84px; background: light-dark(#f4f7f6, #101c19); margin-bottom: 6px }
+.pricebar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: var(--accent); color: var(--on-accent); padding: 14px 20px } .pricebar strong { font: 600 34px/1.2 var(--head) } .pricebar small { color: inherit } .pricebar .problem { color: #6d1510 }
+.band { padding: clamp(28px, 4vw, 56px) max(5vw, 16px) } .band h2 { font-size: 26px; margin-bottom: 16px } .tinted { background: var(--tint) } .gallery { display: grid; grid-template-columns: minmax(200px, 1fr) 4fr; gap: 24px; padding-block: 20px; border-top: 1px solid var(--line) }
+.range { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px } .range button { background: none; border: 0; padding: 0; text-align: start } .range .swatch { height: 96px } .range b { display: block; margin-top: 6px; font-weight: 500 } .range button:hover b { color: var(--link); text-decoration: underline }
+.booking { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 40px } .wanted li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--line) } .wanted input { margin-top: 4px } .sum { margin-top: 14px; font-size: 18px } .sum strong { font: 600 24px var(--head) }
+.shopfoot { background: var(--brand); color: #fff; padding: 24px max(5vw, 16px); display: flex; flex-wrap: wrap; gap: 8px 28px }
+@media (max-width: 900px) { .studio { grid-template-columns: minmax(0, 1fr) } .stage { height: auto; top: 0; z-index: 2; grid-template-rows: auto auto } .stage .art { height: 32vh } .pricebar { padding: 8px 16px } .pricebar strong { font-size: 24px } .gallery { grid-template-columns: minmax(0, 1fr); gap: 12px } }
+@media (max-width: 640px) { .formrow.wide { grid-template-columns: 1fr 1fr } .colorcard { grid-template-columns: minmax(0, 1fr) } .raterow { grid-template-columns: 1fr 1fr } .raterow > :first-child { grid-column: 1 / -1; padding-top: 8px } .wantlist li { grid-template-columns: 60px minmax(0, 1fr) auto } .wantlist li > .row { grid-column: 2 / -1 } .wanted li { grid-template-columns: 72px minmax(0, 1fr) auto } .wanted li > .btn { grid-column: 2 } }
