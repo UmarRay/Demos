@@ -35,7 +35,7 @@ export function Today() {
 }
 
 // ---------- customers ----------
-function CustomerForm({ value, onSaved, onClose }: { value?: Customer; onSaved(c: Customer): void; onClose(): void }) {
+export function CustomerForm({ value, onSaved, onClose }: { value?: Customer; onSaved(c: Customer): void; onClose(): void }) {
   const { t, tx, has } = useApp()
   const api = useApi()
   const { busy, act } = useAction()
@@ -103,7 +103,7 @@ export function CustomerPage({ id }: { id: string }) {
 }
 
 // ---------- calendar ----------
-function VisitForm({ value, customerId, day, onSaved, onClose }: { value?: Appointment; customerId?: string; day?: string; onSaved(): void; onClose(): void }) {
+export function VisitForm({ value, customerId, day, onSaved, onClose }: { value?: Appointment; customerId?: string; day?: string; onSaved(): void; onClose(): void }) {
   const { t, tx, settings, me } = useApp()
   const api = useApi()
   const { busy, act } = useAction()

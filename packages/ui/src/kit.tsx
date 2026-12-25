@@ -17,7 +17,15 @@ export interface SystemUi {
   /** Extra screens in the staff app, shown to people with the permission. */
   pages: { id: string; label: Text; icon: IconName; need: Permission; Page: ComponentType }[]
   Site: ComponentType<{ slug: string }>
+  /** Standard staff screens this system replaces with its own, or leaves out with null. */
+  screens?: Partial<Record<ScreenId, { label?: Text; icon?: IconName; Page: ComponentType<{ id: string }> } | null>>
+  /** Replaces the page behind the link a customer receives. */
+  CustomerLink?: ComponentType<{ token: string }>
+  /** Print pages by kind, for links like #print-kind-id. */
+  prints?: Record<string, ComponentType<{ id: string }>>
 }
+/** Screens by their name in the address. 'customer', 'quote' and 'order' are the pages of one record. */
+export type ScreenId = 'today' | 'customers' | 'customer' | 'quotes' | 'quote' | 'calendar' | 'orders' | 'order' | 'suppliers' | 'reports' | 'team' | 'settings' | 'activity'
 interface AppState {
   ui: SystemUi; call: RawCall; lang: Lang; setLang(l: Lang): void; me: Me; refresh(): Promise<void>
   toast(text: string, bad?: boolean): void; resetDemo?: () => void

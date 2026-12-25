@@ -4,7 +4,7 @@ import { Button, Loaded, useApi, useApp, useLoad } from './kit'
 import { PAY } from './labels'
 import { TotalsBox } from './sales'
 
-function Sheet({ title, number, date: when, to, back, children }: { title: string; number: string; date: string; to: string[]; back: string; children: ReactNode }) {
+export function Sheet({ title, number, date: when, to, back, children }: { title: string; number: string; date: string; to: string[]; back: string; children: ReactNode }) {
   const { t, tx, me, date, installed } = useApp()
   const c = me.company!
   return <div className="paperwrap"><div className="noprint row"><a className="btn plain" href={`#${back}`}>{t('رجوع', 'Back')}</a>{installed ? <Button kind="main" onClick={() => print()}>{t('طباعة أو حفظ PDF', 'Print or save as PDF')}</Button> : <span>{t('الطباعة وحفظ PDF بيشتغلوا بالنسخة المركّبة على سيرفر.', 'Printing and PDF work in the installed version.')}</span>}</div>
