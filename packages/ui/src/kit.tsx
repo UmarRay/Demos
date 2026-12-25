@@ -1,6 +1,6 @@
 import {
   can, currencyDigits, formatMoney, fromMinor, fromMm, toMinor, toMm, tx,
-  type Client, type CoreMethods, type Lang, type Order, type Out, type Permission, type Quote, type Text, type Unit,
+  type Client, type CoreMethods, type Lang, type Line, type Order, type Out, type Permission, type Quote, type Text, type Unit,
 } from '@sys/core'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react'
 
@@ -13,7 +13,8 @@ export interface SystemUi {
   tagline: Text
   LineEditor: ComponentType<{ value: unknown; onChange(input: unknown): void }>
   LinePicture: ComponentType<{ input: unknown; slug?: string }>
-  newInput(call: RawCall): Promise<unknown>
+  /** The input a new line opens with. from: the quote it is added to, so it can start like the lines before it. */
+  newInput(call: RawCall, from?: { customerId: string; lines: Line[] }): Promise<unknown>
   /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
   words?: Record<string, Text>
   /** Extra screens in the staff app, shown to people with the permission, or with any one of several. */
@@ -31,14 +32,14 @@ export interface SystemUi {
   /** Adds a button to the order page that opens one of the system's own pages, as #app-<page>-<order id>. */
   orderLink?: { page: string; label: Text }
   Site: ComponentType<{ slug: string }>
-  /** Extra doors on the demo's start page and in its top bar. */
-  demoLinks?: { label: Text; about: Text; hash: string }[]
   /** Standard staff screens this system replaces with its own, or leaves out with null. */
   screens?: Partial<Record<ScreenId, { label?: Text; icon?: IconName; Page: ComponentType<{ id: string }> } | null>>
   /** Replaces the page behind the link a customer receives. */
   CustomerLink?: ComponentType<{ token: string }>
   /** Print pages by kind, for links like #print-kind-id. */
   prints?: Record<string, ComponentType<{ id: string }>>
+  /** Extra doors on the demo's start page and in its top bar. */
+  demoLinks?: { label: Text; about: Text; hash: string }[]
 }
 /** Screens by their name in the address. 'customer', 'quote' and 'order' are the pages of one record. */
 export type ScreenId = 'today' | 'customers' | 'customer' | 'quotes' | 'quote' | 'calendar' | 'orders' | 'order' | 'suppliers' | 'reports' | 'team' | 'settings' | 'activity'

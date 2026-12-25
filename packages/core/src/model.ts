@@ -35,8 +35,11 @@ export interface Appointment extends Rec {
 }
 
 export interface BreakdownRow { label: Text; qty: number; unit: string; rate: Money; amount: Money; cost: Money }
-/** staff: a workshop detail that customers do not see. */
-export interface SpecRow { label: Text; value: Text; staff?: boolean }
+/**
+ * staff: a workshop detail that customers do not see.
+ * offer: an alternative with its price. It shows while the quote is open and is dropped from the order.
+ */
+export interface SpecRow { label: Text; value: Text; staff?: boolean; offer?: boolean }
 /** What a system's pricing engine returns for one line. Saved with the quote. */
 export interface Calc {
   title: Text; unitPrice: Money; unitCost: Money
