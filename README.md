@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run stands          # the exhibition stands system, on the same port
 ```
 
 | Command | What it does |
@@ -38,9 +39,11 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/stands` | **Janah**, for exhibition stands: briefs, ideas, 3D stands and floor plans, design credits, stand pricing, public studio and the page where a customer picks an idea |
 
 ## Not connected yet
 
+- AI for stand ideas and realistic pictures: ideas and typed changes follow fixed rules, and the screens say so. `apps/stands/src/system/provider.ts` is the one place to connect a service. Paying for design credits is a marked stand-in.
 - Online payment: the demo has a marked stand-in and never asks for a card.
 - Sending email or SMS: staff copy the customer link or open WhatsApp with the message ready.
 - Reading prices from photos: the photo is shown beside an empty table to fill in. Excel (xlsx), CSV and text PDFs are read automatically.

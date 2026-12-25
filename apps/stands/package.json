@@ -1,0 +1,25 @@
+{
+  "name": "@apps/stands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && DEMO=1 tsx server.ts",
+    "dev:ui": "vite",
+    "start": "tsx server.ts",
+    "build": "vite build",
+    "build:demo": "vite build --mode demo --outDir dist-demo"
+  },
+  "dependencies": {
+    "@sys/core": "^0.1.0",
+    "@sys/server": "^0.1.0",
+    "@sys/ui": "^0.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}
