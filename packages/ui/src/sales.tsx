@@ -35,7 +35,7 @@ export function Today() {
 }
 
 // ---------- customers ----------
-function CustomerForm({ value, onSaved, onClose }: { value?: Customer; onSaved(c: Customer): void; onClose(): void }) {
+export function CustomerForm({ value, onSaved, onClose }: { value?: Customer; onSaved(c: Customer): void; onClose(): void }) {
   const { t, tx, has } = useApp()
   const api = useApi()
   const { busy, act } = useAction()
@@ -103,7 +103,7 @@ export function CustomerPage({ id }: { id: string }) {
 }
 
 // ---------- calendar ----------
-function VisitForm({ value, customerId, day, onSaved, onClose }: { value?: Appointment; customerId?: string; day?: string; onSaved(): void; onClose(): void }) {
+export function VisitForm({ value, customerId, day, onSaved, onClose }: { value?: Appointment; customerId?: string; day?: string; onSaved(): void; onClose(): void }) {
   const { t, tx, settings, me } = useApp()
   const api = useApi()
   const { busy, act } = useAction()
@@ -260,6 +260,7 @@ export function QuotePage({ id }: { id: string }) {
       {last.status === 'declined' && <div className="notice"><p>{t('سبب الرفض:', 'Reason:')} {last.reason || t('ما ذكر سبب', 'none given')}</p></div>}
       <div className="builder">
         <div>
+          {ui.panels?.quote && <ui.panels.quote quote={quote} editable={editable} onChanged={() => { setShown(null); void data.reload() }} />}
           {rooms.map(room => <section key={room} className="panel"><h2>{room || t('بلا غرفة', 'No room')}</h2>
             {v.lines.filter(l => l.room === room).map(l => <article key={l.id} className={`line ${l.status}`}>
               <ui.LinePicture input={l.input} />
@@ -274,7 +275,7 @@ export function QuotePage({ id }: { id: string }) {
               </div><strong>{money(l.calc.unitPrice * l.qty, cur)}</strong></article>)}
           </section>)}
           {!v.lines.length && <Empty>{t('ضيف أول شباك وبيطلع السعر فوراً.', 'Add the first window and the price shows right away.')}</Empty>}
-          {editable && <Button kind="main" className="full" onClick={() => act(async () => setEdit({ id: randomId(), room: rooms.at(-1) ?? '', qty: 1, status: 'included', note: '', input: await ui.newInput(call) }))}><Icon name="plus" />{t('ضيف بند', 'Add a line')}</Button>}
+          {editable && <Button kind="main" className="full" onClick={() => act(async () => setEdit({ id: randomId(), room: rooms.at(-1) ?? '', qty: 1, status: 'included', note: '', input: await ui.newInput(call, { customerId: customer.id, lines: last.lines }) }))}><Icon name="plus" />{t('ضيف بند', 'Add a line')}</Button>}
           <section className="panel"><h2>{t('المحادثة مع الزبون', 'Messages with the customer')}</h2>
             {quote.messages.length ? <ul className="chat">{quote.messages.map((m, i) => <li key={i} className={m.from}>{m.text}<small>{m.by} · {date(m.at)}</small></li>)}</ul> : <p className="muted">{t('أسئلة الزبون من صفحة العرض بتوصل لهون.', 'Questions asked on the quote page arrive here.')}</p>}
             {last.status !== 'draft' && <form className="row" onSubmit={e => { e.preventDefault(); void act(async () => { put(await api('quotes.reply', { id, text: reply })); setReply('') }) }}><input aria-label={t('رد', 'Reply')} placeholder={t('اكتب ردك', 'Write a reply')} value={reply} onChange={e => setReply(e.target.value)} required /><Button type="submit" disabled={busy}>{t('رد', 'Reply')}</Button></form>}</section>

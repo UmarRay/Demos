@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run cameras         # the same for CCTV and security
 ```
 
 | Command | What it does |
@@ -38,6 +39,7 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/cameras` | **Natour** (working name), for CCTV and security: floor plan editor, coverage and cable engine, budget, installation records, guest links, public planner |
 
 ## Not connected yet
 
