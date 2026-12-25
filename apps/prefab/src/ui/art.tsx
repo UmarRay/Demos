@@ -17,18 +17,20 @@ export function HouseArt({ cat, d }: { cat: Catalog; d: Design }) {
   const wall = hex('wall', '#e8e8e4'), roof = hex('roof', '#7d858a'), trim = hex('trim', '#ffffff'), lift = model?.wheels ? 620 : 250
   const up = (p: P3): P3 => [p[0], p[1] + lift, p[2]], line = (ps: P3[]) => ps.map(p => flat(up(p)).map(n => n.toFixed(0)).join(',')).join(' ')
   const { length: L, width: W, height: H } = d, top = H + roofRise(d)
-  const all = [...roofFaces(d).flat(), [0, -lift, W] as P3, [L, -lift, W] as P3, [L, -lift, 0] as P3, [0, -lift, 0] as P3].map(p => flat(up(p)))
+  const R = Math.max(L, W) * 0.62, porch: P3[] = extras.has('porch') || extras.has('awning') ? [[-90, -lift, W + 1900], [L, -lift, W + 1900]] : []
+  const all = [...roofFaces(d).flat(), ...porch, [0, -lift, W] as P3, [L, -lift, W] as P3, [L, -lift, 0] as P3, [0, -lift, 0] as P3].map(p => flat(up(p)))
+  const ground = flat([L / 2, 0, W / 2])
+  all.push([ground[0], ground[1] + R * Math.sin(TILT) + W * 0.08])
   const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0
   // Every card has the same frame, so small models look small only by a little.
-  const side = Math.max(w, h * 1.45, 5200) * 1.14, box = `${x0 - (side - w) / 2} ${y0 + h / 2 - side * 0.36} ${side} ${side * 0.69}`
+  const side = Math.max(w, h * 1.45, 5200) * 1.14, box = `${x0 - (side - w) / 2} ${y0 + h / 2 - side * 0.345} ${side} ${side * 0.69}`
   const normal = (f: P3[]) => { const a = f[1].map((n, i) => n - f[0][i]), b = f[2].map((n, i) => n - f[1][i]); const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], k = Math.hypot(...n) * (n[1] < 0 ? -1 : 1); return n.map(v => v / k) }
   const eye = [Math.sin(YAW) * Math.cos(TILT), Math.sin(TILT), Math.cos(YAW) * Math.cos(TILT)]
   const seen = roofFaces(d).map(f => ({ f, n: normal(f) })).filter(({ n }) => n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] > 0.01)
   const deep = (f: P3[]) => f.reduce((s, p) => s + p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2], 0) / f.length
-  const ground = flat([L / 2, 0, W / 2])
   const stroke = side / 420
   return <svg className="art" viewBox={box} aria-hidden="true" strokeLinejoin="round">
-    <ellipse cx={ground[0]} cy={ground[1]} rx={w * 0.56} ry={w * 0.56 * Math.sin(TILT) + W * 0.12} fill="var(--shade)" />
+    <ellipse cx={ground[0]} cy={ground[1]} rx={Math.min(w * 0.53, R + W * 0.3)} ry={R * Math.sin(TILT) + W * 0.06} fill="var(--shade)" />
     {model?.wheels && (L >= 6000 ? [L * 0.56 - 400, L * 0.56 + 400] : [L * 0.56]).map(x => { const [cx, cy] = flat([x, 330, W]); return <g key={x}><circle cx={cx} cy={cy} r="330" fill="#2f3538" /><circle cx={cx} cy={cy} r="150" fill="#cfd4d5" /></g> })}
     {model?.wheels && <path d={`M${flat([0, 450, W * 0.8])}L${flat([-1200, 450, W / 2])}L${flat([0, 450, W * 0.25])}`} fill="none" stroke="#3a4246" strokeWidth="80" />}
     <polygon points={line(wallOutline(d, 'right').map(([u, v]) => onWall(d, 'right', u, v)))} fill={shade(wall, -0.2)} />

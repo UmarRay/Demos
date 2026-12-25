@@ -149,7 +149,7 @@ function priceDesign(cat: Catalog, d: Design): Calc {
     const metres = round2(d.walls.reduce((n, w) => n + w.to - w.from, 0) / 1000), doors = d.walls.filter(w => w.door).length, w = model.innerWall
     add(T('جدران داخلية', 'Inside walls'), metres, 'm', w.perM, each(metres, w.perM), each(metres, w.costPerM))
     add(T('أبواب داخلية', 'Inside doors'), doors, 'pc', w.door, doors * w.door, doors * w.doorCost)
-    spec(T('التقسيم الداخلي', 'Inside walls'), T(`${metres} م، ${doors} أبواب`, `${metres} m, ${doors} doors`))
+    spec(T('التقسيم الداخلي', 'Inside walls'), T(`${metres} م، أبواب: ${doors}`, `${metres} m, doors: ${doors}`))
     buy(model.supplierId, T('ألواح جدران داخلية', 'Inside wall panels'), (metres * d.height) / 1000, 'm2')
     buy(model.supplierId, T('باب داخلي', 'Inside door'), doors, 'pc')
   }

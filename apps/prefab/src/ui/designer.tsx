@@ -41,7 +41,7 @@ export function Designer({ cat, value, onChange, unit, head, foot }: { cat: Cata
     if (id) setTab(d.openings.some(o => o.id === id) ? 'openings' : 'inside')
   }
   const go = (next: Tab) => { setTab(next); setPicked(null); setMode(next === 'inside' ? (mode === 'plan' ? 'plan' : 'in') : mode === 'in' ? 'out' : mode) }
-  const TABS: [Tab, string][] = [['size', t('الموديل والمقاس', 'Model and size')], ['look', t('الشكل والألوان', 'Roof and colours')], ['openings', t('أبواب وشبابيك', 'Doors and windows')], ['inside', t('من جوّا', 'Inside')], ['extras', t('التجهيزات', 'Fittings')]]
+  const TABS: [Tab, string][] = [['size', t('الموديل', 'Model')], ['look', t('الشكل', 'Colours')], ['openings', t('الفتحات', 'Openings')], ['inside', t('الداخل', 'Inside')], ['extras', t('التجهيزات', 'Extras')]]
   const body = { cat, d, commit, up, unit, picked, setPicked, toast }
   return <div className="designer">
     <Stage cat={cat} d={d} unit={unit} mode={mode} setMode={setMode} selected={picked} bad={bad} onSelect={select} onChange={change} />

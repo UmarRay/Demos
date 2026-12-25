@@ -16,7 +16,7 @@ export function FloorPlan({ cat, d, unit, selected, bad, onSelect, onChange }: {
   const { size, long } = useSize(unit)
   const svg = useRef<SVGSVGElement>(null)
   const held = useRef<Held | null>(null)
-  const { length: L, width: W } = d, big = Math.max(L, W * 1.3), font = clamp(big * 0.026, 90, 400), pad = font * 4.6
+  const { length: L, width: W } = d, big = Math.max(L, W * 1.3), font = clamp(big * (innerWidth < 640 ? 0.036 : 0.026), 90, 520), pad = font * 4.6
   const here = (e: PointerEvent) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return { x: p.x, z: p.y } }
   const grab = (kind: Held['kind'], id: string, x: number, z: number) => onChange && ((e: PointerEvent) => {
     if (e.button) return
@@ -75,7 +75,7 @@ export function FloorPlan({ cat, d, unit, selected, bad, onSelect, onChange }: {
     {d.items.map(i => {
       const type = cat.items.find(c => c.id === i.itemId)
       if (!type) return null
-      const b = itemBox(type, i), cx = b.x + b.w / 2, cz = b.z + b.d / 2, w = type.w, h = type.d, f = Math.min(font * 0.85, b.w * 0.17, b.d * 0.42)
+      const b = itemBox(type, i), cx = b.x + b.w / 2, cz = b.z + b.d / 2, w = type.w, h = type.d, f = Math.min(font * 0.85, b.w * 0.17, b.d * 0.42, (b.w * 1.75) / tx(type.name).length)
       return <g key={i.id} className={`item ${tone(i.id)}`} onPointerDown={grab('item', i.id, b.x, b.z)}>
         <rect {...rect(b)} rx="40" fill={HATCH[type.look] ?? '#e3e0ea'} />
         <g transform={`translate(${cx} ${cz}) rotate(${i.turn}) translate(${-w / 2} ${-h / 2})`} className="detail">
@@ -108,7 +108,7 @@ export function FloorPlan({ cat, d, unit, selected, bad, onSelect, onChange }: {
       return <g key={o.id} className={`open ${tone(o.id)}`} onPointerDown={grab('opening', o.id, x, z)}>
         <g transform={put}><rect x="0" y={-THICK - 8} width={w} height={THICK + 16} className="gap" />
           {glass ? <path d={`M0 ${-THICK}H${w}M0 ${-THICK / 2}H${w}M0 0H${w}`} /> : type.look === 'slider' || type.look === 'shutter' ? <path d={`M0 ${-THICK * 0.7}H${w * 0.55}M${w * 0.45} ${-THICK * 0.3}H${w}`} strokeWidth="45" />
-            : type.look === 'double' ? <path d={`M0 0v${w / 2}A${w / 2} ${w / 2} 0 0 0 ${w / 2} 0M${w} 0v${w / 2}A${w / 2} ${w / 2} 0 0 1 ${w / 2} 0`} /> : <path d={`M0 0v${leaf}A${leaf} ${leaf} 0 0 0 ${leaf} 0`} />}</g>
+            : type.look === 'double' ? <path d={`M0 ${-THICK}v${-w / 2}A${w / 2} ${w / 2} 0 0 1 ${w / 2} ${-THICK}M${w} ${-THICK}v${-w / 2}A${w / 2} ${w / 2} 0 0 0 ${w / 2} ${-THICK}`} /> : <path d={`M0 ${-THICK}v${-leaf}A${leaf} ${leaf} 0 0 1 ${leaf} ${-THICK}`} />}</g>
         {onChange && <rect x={b.x - 160} y={b.z - 160} width={b.w + 320} height={b.d + 320} fill="transparent" />}
       </g>
     })}

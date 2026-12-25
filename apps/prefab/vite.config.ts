@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '#transport': new URL(demo ? './src/demo.ts' : './src/http.ts', import.meta.url).pathname } },
     build: {
       target: 'es2023', chunkSizeWarningLimit: 900, ...(demo && { modulePreload: false }),
+      // The 3D view shares code with the page, so the demo keeps both in the one script.
+      ...(demo && { rollupOptions: { output: { codeSplitting: false } } }),
     },
     server: { proxy: { '/api': 'http://localhost:4103' } },
   }

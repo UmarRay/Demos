@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run prefab          # prefab houses and caravans, http://localhost:4103
 ```
 
 | Command | What it does |
@@ -38,6 +39,7 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/prefab` | **Rahba** (رَحبة, working name), for prefab houses, site offices, caravans and garages: 3D designer and floor plan, base prices by size, fit rules, delivery areas, ready and saved designs, dealers with their own site, sales pipeline |
 
 ## Not connected yet
 
