@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run counters        # the same, for the countertops system
 ```
 
 | Command | What it does |
@@ -38,6 +39,7 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/counters` | **Marmar** (working name), for marble and countertops: drawing board, slab layout, stone catalog, price lists, cutting plan for the workshop, public estimator |
 
 ## Not connected yet
 

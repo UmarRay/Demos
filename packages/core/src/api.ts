@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import { AppError, randomId, type Text } from './base'
 import { hashToken } from './auth'
-import type { Activity, Calc, Company, Session, User } from './model'
+import type { Activity, Calc, Company, Quote, Session, User } from './model'
 import { can, type Permission } from './permissions'
 import type { Store } from './store'
 
@@ -25,12 +25,16 @@ export interface Method<I = any, O = any, C = any> {
   input: z.ZodType<I>
   /** Hashing methods are async, so they group their own writes with store.atomic. */
   async?: boolean
+  /** Calls per minute from one address; the server's default is 300. */
+  limit?: number
   run(ctx: C, input: I): O
 }
 export type Methods = Record<string, Method>
 export const open = <I, O>(input: z.ZodType<I>, run: (ctx: Ctx, input: I) => O): Method<I, O, Ctx> => ({ access: 'public', input, run })
 export const secured = <I, O>(access: Exclude<Access, 'public'>, input: z.ZodType<I>, run: (ctx: AuthedCtx, input: I) => O): Method<I, O, AuthedCtx> => ({ access, input, run })
 export const slow = <M extends Method>(m: M): M => ({ ...m, async: true })
+
+export const limited = <M extends Method>(limit: number, m: M): M => ({ ...m, limit })
 
 export type In<M> = M extends Method<infer I, any, any> ? I : never
 export type Out<M> = M extends Method<any, infer O, any> ? Awaited<O> : never
@@ -41,9 +45,15 @@ export interface System<I = any> {
   id: string
   name: Text
   lineInput: z.ZodType<I>
+  /** What a visitor of the public site may submit. By default any line without a typed price or cost. */
+  visitorInput?: z.ZodType<I>
   /** Prices one line from the company's catalog. */
   price(store: Store, company: Company, input: I): Calc
   methods: Methods
+  /** What a customer may read of a line's input. By default everything except a typed cost. */
+  publicInput?(input: I): unknown
+  /** The due day of the order a quote turns into. By default three weeks after approval. */
+  due?(store: Store, quote: Quote): string | undefined
   /** Fills a new company with whatever the system needs to open. */
   setup?(store: Store, company: Company): void
   seedDemo(store: Store, now: Date): void
