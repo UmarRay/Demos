@@ -37,6 +37,7 @@ export function CustomerQuote({ token }: { token: string }) {
         {ui.panels?.customer && <ui.panels.customer token={token} onChanged={() => void data.reload()} />}
         <section><h2>{t('شو بيشمل', 'What is included')}</h2>
           {d.lines.map(l => <article key={l.id} className={`line ${l.status}`}><ui.LinePicture input={l.input} slug={d.company.slug} /><div><h3>{l.room && `${l.room}: `}{tx(l.title)}{l.qty > 1 && ` × ${l.qty}`}</h3><p>{l.specs.map(s => tx(s.value)).join(' · ')}</p>
+            {ui.LineDrawing && <ui.LineDrawing input={l.input} slug={d.company.slug} on="customer" />}
             {l.status === 'optional' && <label className="check"><input type="checkbox" disabled={!open} checked={chosen.includes(l.id)} onChange={e => setPicked(e.target.checked ? [...picked, l.id] : picked.filter(x => x !== l.id))} /><span>{t('ضيفها على العرض', 'Add this to my quote')}</span></label>}</div><strong>{money(l.unitPrice * l.qty, cur)}</strong></article>)}
           {d.note && <p className="notice">{d.note}</p>}
           <TotalsBox totals={totals} currency={cur} taxName={tx(d.rules.taxName)} taxPct={d.rules.taxPct} inclusive={d.rules.taxInclusive}><dt>{t('الدفعة الأولى', 'Deposit')} {d.rules.depositPct}%</dt><dd>{money(totals.deposit, cur)}</dd></TotalsBox>
