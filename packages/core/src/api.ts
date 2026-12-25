@@ -45,6 +45,8 @@ export interface System<I = any> {
   id: string
   name: Text
   lineInput: z.ZodType<I>
+  /** What a visitor of the public site may submit. By default any line without a typed price or cost. */
+  visitorInput?: z.ZodType<I>
   /** Prices one line from the company's catalog. */
   price(store: Store, company: Company, input: I): Calc
   methods: Methods
