@@ -1,8 +1,8 @@
 # أنظمة المبيعات
 
-مستودع واحد لعشر أنظمة تسعير ومبيعات فوق أساس مشترك واحد. أول نظام: **سِتارة** للستائر والبرادي (اسم مؤقت).
+مستودع واحد لعشر أنظمة تسعير ومبيعات فوق أساس مشترك واحد. أول نظام: **سِتارة** للستائر والبرادي (اسم مؤقت). وفيه كمان **زفّة** لورد وديكور الأعراس (اسم مؤقت).
 
-One repository for ten sales and quoting systems on a shared core. First system: **Sitara**, for curtains and blinds (working name). All names, companies and prices are invented.
+One repository for ten sales and quoting systems on a shared core. First system: **Sitara**, for curtains and blinds (working name). Also here: **Zaffa**, for wedding flowers and decor (working name). All names, companies and prices are invented.
 
 ## Run it
 
@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run weddings        # the same for wedding flowers; PORT=4101 to run both
 ```
 
 | Command | What it does |
@@ -38,6 +39,7 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/weddings` | Only what is special to wedding flowers: recipes and pricing, rentals and their stock by day, packages, events, flower buying across events, profit after invoices, planner and shop on the public site |
 
 ## Not connected yet
 

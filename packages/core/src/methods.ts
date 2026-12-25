@@ -8,7 +8,7 @@ import {
   type Quote, type QuoteVersion, type Session, type Settings, type Supplier, type User,
 } from './model'
 import { can } from './permissions'
-import { hideCosts, isExpired, latest, mine, orderFor, owned, publicLines, published, quoteFor, stateOf, totalsFor, versionTotals } from './quotes'
+import { hideCosts, isExpired, keepCost, latest, mine, orderFor, owned, publicLines, published, quoteFor, stateOf, totalsFor, versionTotals } from './quotes'
 import * as s from './schemas'
 import { computeTotals, discountPct } from './totals'
 
@@ -95,15 +95,16 @@ function byToken(ctx: Ctx, token: string) {
 }
 
 /** Approval locks the version and opens the order in the same step. */
-function approve(ctx: Ctx, q: Quote, v: QuoteVersion, picked: string[], signedBy: string, signature?: string) {
+function approve(system: System, ctx: Ctx, q: Quote, v: QuoteVersion, picked: string[], signedBy: string, signature?: string) {
   const options = v.lines.filter(l => l.status === 'optional').map(l => l.id)
   Object.assign(v, { status: 'approved', picked: picked.filter(p => options.includes(p)), decidedAt: ctx.now.toISOString(), signedBy, signature })
   q.versions = q.versions.filter(x => x.n <= v.n) // an unsent newer draft is void
   const lines = v.lines.filter(l => l.status === 'included' || l.status === 'internal' || v.picked.includes(l.id))
+    .map(l => ({ ...l, calc: { ...l.calc, specs: l.calc.specs.filter(x => !x.offer) } }))
   const order: Order = {
     id: randomId(), companyId: q.companyId, number: nextNumber(ctx, 'O'), quoteId: q.id, versionN: v.n, customerId: q.customerId, ownerId: q.ownerId,
     createdAt: ctx.now.toISOString(), stage: 'confirmed', history: [{ at: ctx.now.toISOString(), by: signedBy, stage: 'confirmed' }],
-    lines, totals: versionTotals(v), currency: v.rules.currency, due: dayOf(addDays(ctx.now, 21)), payments: [], workNote: '',
+    lines, totals: versionTotals(v), currency: v.rules.currency, due: system.due?.(ctx.store, q) ?? dayOf(addDays(ctx.now, 21)), payments: [], workNote: '',
   }
   ctx.store.put('orders', order)
   ctx.store.put('quotes', q)
@@ -126,6 +127,12 @@ export function coreMethods(system: System) {
     const p = system.lineInput.safeParse(input)
     if (!p.success) throw new AppError('invalid', 422, p.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '))
     return system.price(ctx.store, ctx.company!, p.data)
+  }
+  /** Visitors choose from the catalog. Free lines, where a person types the price, are for staff. */
+  const visitorInput = (raw: unknown) => {
+    const p = (system.visitorInput ?? system.lineInput).safeParse(raw)
+    if (!p.success || (p.data && typeof p.data === 'object' && ('price' in p.data || 'cost' in p.data))) throw new AppError('invalid', 422)
+    return p.data as unknown
   }
   const names = (ctx: AuthedCtx) => new Map(ctx.store.list<Customer>('customers', ctx.company.id).map(c => [c.id, c.name]))
   const today = (ctx: Ctx) => dayOf(ctx.now)
@@ -265,8 +272,9 @@ export function coreMethods(system: System) {
       if (i.reprice) v.rules = rulesOf(ctx.company)
       const lines = i.lines.map((l): Line => {
         const old = before.get(l.id)
-        const same = old && !i.reprice && JSON.stringify(old.input) === JSON.stringify(system.lineInput.parse(l.input))
-        return { ...l, input: same ? old.input : system.lineInput.parse(l.input), calc: same ? old.calc : price(ctx, l.input) }
+        const input = keepCost(ctx, system.lineInput.parse(l.input), old?.input)
+        const same = old && !i.reprice && JSON.stringify(old.input) === JSON.stringify(input)
+        return { ...l, input: same ? old.input : input, calc: same ? old.calc : price(ctx, input) }
       })
       const gross = computeTotals(lines.map(l => ({ ...l, unitPrice: l.calc.unitPrice, unitCost: 0 })), { kind: 'pct', value: 0 }, v.rules).subtotal
       if (discountPct(i.discount, gross) > ctx.user.maxDiscountPct + 1e-9 && i.discount.value > 0) throw new AppError('discount', 403, String(ctx.user.maxDiscountPct))
@@ -294,7 +302,7 @@ export function coreMethods(system: System) {
       const v = latest(q)
       if (v.status !== 'sent') throw new AppError('not_sent', 409)
       if (isExpired(v, today(ctx))) throw new AppError('expired', 409)
-      return { orderId: approve(ctx, q, v, i.picked, i.by).id }
+      return { orderId: approve(system, ctx, q, v, i.picked, i.by).id }
     }),
     'quotes.reply': secured('sales', z.object({ id: s.id, text: s.long.min(1) }), (ctx, i) => {
       const q = owned<Quote>(ctx, 'quotes', i.id)
@@ -464,7 +472,10 @@ export function coreMethods(system: System) {
       ctx.store.put('customers', customer)
       if (i.visit) ctx.store.put<Appointment>('appointments', { id: randomId(), companyId: company.id, customerId: customer.id, userId: null, kind: 'measure', start: i.visit, mins: company.settings.visitMins, status: 'requested', note: '' })
       if (i.windows.length) {
-        const lines = i.windows.map((w): Line => ({ id: randomId(), room: w.room, qty: w.qty, status: 'included', note: '', input: system.lineInput.parse(w.input), calc: price(ctx, w.input) }))
+        const lines = i.windows.map((w): Line => {
+          const input = visitorInput(w.input)
+          return { id: randomId(), room: w.room, qty: w.qty, status: 'included', note: '', input, calc: price(ctx, input) }
+        })
         ctx.store.put('quotes', draftQuote(ctx, customer.id, '', lines))
       }
       ctx.log('site.request', i.name)
@@ -480,7 +491,7 @@ export function coreMethods(system: System) {
       const order = ctx.store.list<Order>('orders', q.companyId).find(o => o.quoteId === q.id)
       return {
         company: front(company), number: q.number, n: v.n, state: stateOf(v, today(ctx)), customer: ctx.store.get<Customer>('customers', q.customerId)?.name ?? '',
-        lines: publicLines(v.lines), discount: v.discount, note: v.note, rules: v.rules, picked: v.picked, sentAt: v.sentAt, validUntil: v.validUntil,
+        lines: publicLines(v.lines, system.publicInput), discount: v.discount, note: v.note, rules: v.rules, picked: v.picked, sentAt: v.sentAt, validUntil: v.validUntil,
         signedBy: v.signedBy, decidedAt: v.decidedAt, signature: v.signature, messages: q.messages, demo: ctx.demo,
         order: order ? { number: order.number, stage: order.stage, due: order.due, paid: order.payments.reduce((n, p) => n + p.amount, 0), total: order.totals.total, deposit: order.totals.deposit } : null,
       }
@@ -496,7 +507,7 @@ export function coreMethods(system: System) {
       if (isExpired(v, today(ctx))) throw new AppError('expired', 409)
       if (i.approve) {
         if (!i.name || !i.signature) throw new AppError('need_signature', 422)
-        approve(ctx, q, v, i.picked, i.name, i.signature)
+        approve(system, ctx, q, v, i.picked, i.name, i.signature)
       } else {
         Object.assign(v, { status: 'declined', decidedAt: ctx.now.toISOString(), reason: i.reason })
         ctx.store.put('quotes', q)
