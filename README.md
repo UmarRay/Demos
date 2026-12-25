@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run smarthome       # the same on http://localhost:4109
 ```
 
 | Command | What it does |
@@ -38,6 +39,7 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/smarthome` | **Sada** (working name), for smart home, audio and screens: packages and labour, engineering check, tasks and time, change orders, serial numbers, service requests |
 
 ## Not connected yet
 

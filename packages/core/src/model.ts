@@ -34,15 +34,19 @@ export interface Appointment extends Rec {
   start: string; mins: number; status: (typeof VISIT_STATUS)[number]; note: string
 }
 
-export interface BreakdownRow { label: Text; qty: number; unit: string; rate: Money; amount: Money; cost: Money }
-/** staff: a workshop detail that customers do not see. */
-export interface SpecRow { label: Text; value: Text; staff?: boolean }
+/** tag: groups rows in a system's own reports, for example equipment and kinds of labour. */
+export interface BreakdownRow { label: Text; qty: number; unit: string; rate: Money; amount: Money; cost: Money; tag?: string }
+/**
+ * staff: a workshop detail that customers do not see.
+ * offer: an alternative with its price. It shows while the quote is open and is dropped from the order.
+ */
+export interface SpecRow { label: Text; value: Text; staff?: boolean; offer?: boolean }
 /** What a system's pricing engine returns for one line. Saved with the quote. */
 export interface Calc {
   title: Text; unitPrice: Money; unitCost: Money
   breakdown: BreakdownRow[]; specs: SpecRow[]; problems: Text[]
-  /** Material to buy, grouped later into supplier orders. */
-  materials: { supplierId: string; label: Text; qty: number; unit: string }[]
+  /** Material to buy, grouped later into supplier orders. ref: the material's catalog id. */
+  materials: { supplierId: string; label: Text; qty: number; unit: string; ref?: string }[]
 }
 export interface Line<I = unknown> { id: string; room: string; qty: number; status: LineStatus; note: string; input: I; calc: Calc }
 

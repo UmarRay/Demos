@@ -3,24 +3,28 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type Rea
 import { createRoot } from 'react-dom/client'
 import { ActivityPage, OrderPage, Orders, Platform, Reports, SettingsPage, Suppliers, Team } from './admin'
 import { CustomerQuote } from './customer'
-import { AppContext, Button, Empty, Icon, Loaded, TextField, go, useAction, useApi, useApp, useRoute, type IconName, type Me, type RawCall, type SystemUi } from './kit'
-import { ROLE } from './labels'
+import { AppContext, Button, Empty, Icon, Loaded, TextField, go, useAction, useApi, useApp, useRoute, type IconName, type Me, type RawCall, type ScreenId, type SystemUi } from './kit'
+import { ROLE, addLabels } from './labels'
 import { PrintOrder, PrintQuote } from './print'
 import { Calendar, CustomerPage, Customers, QuotePage, Quotes, Today } from './sales'
 import './styles.css'
 
+export * from './booking'
 export * from './kit'
 export * from './labels'
+export { Bars, SupplierOrders } from './admin'
+export { Sheet } from './print'
+export { CustomerForm, LineModal, StateBadge, TotalsBox, VisitForm, waLink, type LineDraft } from './sales'
 
 const T = (ar: string, en: string): Text => ({ ar, en })
 const DEMO_ROLES: Role[] = ['owner', 'sales', 'workshop', 'platform']
 
 function DemoBar() {
-  const { t, tx, call, refresh, me, resetDemo } = useApp()
+  const { t, tx, ui, call, refresh, me, resetDemo } = useApp()
   const { busy, act } = useAction()
   const enter = (role: Role) => act(async () => { await call('auth.demo', { role }); await refresh(); go(role === 'platform' ? 'platform' : 'app') })
   return <nav className="demobar noprint" aria-label={t('التنقل بين الواجهات', 'Switch views')}><b>{t('نسخة تجريبية', 'Demo')}</b>
-    <a href="#site-demo">{t('موقع الزبائن', 'Public site')}</a><a href="#q-demoquote">{t('عرض وصل لزبون', 'A customer’s quote')}</a>
+    <a href="#site-demo">{t('موقع الزبائن', 'Public site')}</a><a href="#q-demoquote">{t('عرض وصل لزبون', 'A customer’s quote')}</a>{ui.demoLinks?.map(l => <a key={l.hash} href={`#${l.hash}`}>{tx(l.label)}</a>)}
     {DEMO_ROLES.map(r => <button key={r} type="button" disabled={busy} aria-current={me.user?.role === r ? 'true' : undefined} onClick={() => enter(r)}>{tx(ROLE[r])}</button>)}
     {resetDemo && <button type="button" onClick={resetDemo}>{t('رجّع البيانات الأصلية', 'Reset data')}</button>}</nav>
 }
@@ -32,6 +36,7 @@ function Start() {
   const doors: [Text, Text, () => void][] = [
     [T('موقع الزبائن', 'Public site'), T('حاسبة سعر فورية وحجز موعد قياس', 'Instant price and booking a visit'), () => go('site-demo')],
     [T('رابط عرض السعر', 'Quote link'), T('اللي بيوصل للزبون: خيارات وتوقيع ومتابعة', 'What the customer gets: options, signature, tracking'), () => go('q-demoquote')],
+    ...(ui.demoLinks ?? []).map((l): [Text, Text, () => void] => [l.label, l.about, () => go(l.hash)]),
     [T('موظف المبيعات', 'Salesperson'), T('زبائن ومقاسات وعروض من الهاتف', 'Customers, measuring and quotes from a phone'), () => enter('sales')],
     [T('الأدمن', 'Admin'), T('أسعار وموردين وموظفين وتقارير', 'Prices, suppliers, team and reports'), () => enter('owner')],
     [T('الورشة', 'Workshop'), T('طلبات ومقاسات بلا أسعار', 'Orders and sizes without prices'), () => enter('workshop')],
@@ -72,11 +77,17 @@ function Shell({ route }: { route: string[] }) {
     { id: 'settings', label: T('الإعدادات', 'Settings'), icon: 'settings', on: has('admin') },
     { id: 'activity', label: T('السجل', 'Activity'), icon: 'log', on: has('admin') },
   ]
+  for (const i of items) {
+    const own = ui.screens?.[i.id as ScreenId]
+    if (own === null) i.on = false
+    else if (own) Object.assign(i, { label: own.label ?? i.label, icon: own.icon ?? i.icon })
+  }
   const shown = items.filter(i => i.on)
   const extra = ui.pages.find(p => p.id === page && has(p.need))
   const allowed = platform || items.some(i => i.on && (i.id === page || i.also === page))
   const id = route[2]
-  const view: ReactNode = platform ? <Platform /> : !allowed ? <Empty>{t('ما عندك صلاحية لهالصفحة', 'You do not have access to this page')}</Empty> : extra ? <extra.Page /> : {
+  const own = Object.hasOwn(ui.screens ?? {}, page) ? ui.screens![page as ScreenId] : undefined
+  const view: ReactNode = platform ? <Platform /> : !allowed ? <Empty>{t('ما عندك صلاحية لهالصفحة', 'You do not have access to this page')}</Empty> : extra ? <extra.Page /> : own ? <own.Page id={id} key={`${page} ${id}`} /> : {
     today: <Today />, customers: <Customers start={id} />, customer: <CustomerPage id={id} key={id} />, quotes: <Quotes />, quote: <QuotePage id={id} key={id} />, calendar: <Calendar />,
     orders: <Orders />, order: <OrderPage id={id} key={id} />, suppliers: <Suppliers />, reports: <Reports />, team: <Team />, settings: <SettingsPage />, activity: <ActivityPage />,
   }[page]
@@ -91,10 +102,13 @@ function Router() {
   const { me, ui } = useApp()
   const route = useRoute()
   const [view, a, b] = route
-  if (view === 'q' && a) return <CustomerQuote token={a} key={a} />
+  if (view === 'q' && a) return ui.CustomerLink ? <ui.CustomerLink token={a} key={a} /> : <CustomerQuote token={a} key={a} />
   if (view === 'site' && a) return <ui.Site slug={a} key={a} />
   if (view === 'login') return <Login />
-  if (me.user && view === 'print' && b && me.company) return a === 'quote' ? <PrintQuote id={b} /> : <PrintOrder id={b} kind={a === 'invoice' ? 'invoice' : 'factory'} />
+  if (me.user && view === 'print' && b && me.company) {
+    const Own = Object.hasOwn(ui.prints ?? {}, a) ? ui.prints![a] : undefined
+    return Own ? <Own id={b} /> : a === 'quote' ? <PrintQuote id={b} /> : <PrintOrder id={b} kind={a === 'invoice' ? 'invoice' : 'factory'} />
+  }
   if (me.user && (view === 'app' || view === 'platform')) return <Shell route={route} />
   if (me.demo) return <Start />
   return me.user ? <Shell route={['app']} /> : <Login />
@@ -124,7 +138,10 @@ function App({ ui, transport }: { ui: SystemUi; transport: Transport }) {
   return <AppContext.Provider value={value}><Loaded from={{ data: me.data, error: me.error, reload: refresh }}>{() => <>{me.data!.demo && <DemoBar />}<Router /></>}</Loaded>
     <Toast note={note} /></AppContext.Provider>
 }
-export const mount = (ui: SystemUi, transport: Transport) => createRoot(document.getElementById('root')!).render(<StrictMode><App ui={ui} transport={transport} /></StrictMode>)
+export function mount(ui: SystemUi, transport: Transport) {
+  if (ui.labels) addLabels(ui.labels)
+  createRoot(document.getElementById('root')!).render(<StrictMode><App ui={ui} transport={transport} /></StrictMode>)
+}
 
 /** Talks to @sys/server. The session lives in an HttpOnly cookie. */
 export const httpTransport = (): Transport => ({
