@@ -11,7 +11,8 @@
   },
   "scripts": {
     "curtains": "npm run dev -w @apps/curtains",
-    "build": "npm run build -w @apps/curtains",
+    "prefab": "npm run dev -w @apps/prefab",
+    "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
