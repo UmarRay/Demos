@@ -1,5 +1,5 @@
-import { addDays, dayOf, fromMm, randomId, type Out } from '@sys/core'
-import { Area, Button, Loaded, TextField, UNIT_NAMES, useAction, useApi, useApp, useLoad } from '@sys/ui'
+import { fromMm, randomId, type Out } from '@sys/core'
+import { Booking, Button, Loaded, UNIT_NAMES, useApi, useApp, useLoad } from '@sys/ui'
 import { useEffect, useRef, useState } from 'react'
 import type { CurtainMethods } from '../system'
 import type { Catalog } from '../system/catalog'
@@ -55,30 +55,7 @@ function Shopfront({ slug, shop, cat }: { slug: string; shop: Shop; cat: Catalog
           <div className="qty"><button type="button" aria-label={t('أقل', 'Fewer')} onClick={() => w.qty > 1 ? set({ qty: w.qty - 1 }) : setList(list.filter(x => x.key !== w.key))}>−</button><span>{w.qty}</span><button type="button" aria-label={t('أكتر', 'More')} disabled={w.qty >= 50} onClick={() => set({ qty: w.qty + 1 })}>+</button></div>{w.price !== null && <strong>{money(w.price * w.qty, cur)}</strong>}</li> })}</ul>
           : <p>{t('ضيف شباك من فوق، أو احجز زيارة ونحنا منقيس.', 'Add a window above, or just book a visit and we will measure.')}</p>}
         {sum > 0 && <p className="sum">{t('المجموع التقديري', 'Estimated total')} <strong>{money(sum, cur)}</strong></p>}</div>
-        <Booking slug={slug} shop={shop} list={list} onDone={() => setList([])} /></div></section>
+        <Booking slug={slug} shop={shop} lines={list.map(({ room, qty, input }) => ({ room, qty, input }))} onDone={() => setList([])} /></div></section>
     </main>
     <footer className="shopfoot"><b>{tx(shop.name)}</b><span>{tx(shop.address)}</span><span dir="ltr">{shop.phone}</span><span dir="ltr">{shop.email}</span></footer></>
-}
-
-function Booking({ slug, shop, list, onDone }: { slug: string; shop: Shop; list: Wanted[]; onDone(): void }) {
-  const { t, lang, date: show } = useApp()
-  const api = useApi<CurtainMethods>()
-  const { busy, act } = useAction()
-  const days = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i + 1)).filter(d => !shop.daysOff.includes(d.getDay())).slice(0, 8)
-  const [day, setDay] = useState(dayOf(days[0]))
-  const [time, setTime] = useState('')
-  const slots = useLoad(() => api('site.slots', { slug, date: day }), [slug, day])
-  const [f, set] = useState({ name: '', phone: '', email: '', address: '', note: '' })
-  const [done, setDone] = useState<string | null>(null)
-  const fmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en', { weekday: 'short', day: 'numeric', month: 'short' })
-  if (done !== null) return <div className="thanks" role="status"><h2>{t('وصلنا طلبك', 'We have your request')}</h2><p>{done ? `${t('منشوفك', 'See you on')} ${show(done.slice(0, 10))} ${t('الساعة', 'at')} ${done.slice(11)}. ` : ''}{t('رح نتواصل معك للتأكيد.', 'We will contact you to confirm.')}</p><Button onClick={() => setDone(null)}>{t('طلب جديد', 'New request')}</Button></div>
-  return <form onSubmit={e => { e.preventDefault(); void act(async () => {
-    const visit = time ? `${day}T${time}` : null
-    await api('site.request', { slug, ...f, visit, windows: list.map(({ room, qty, input }) => ({ room, qty, input })) }).catch(err => { setTime(''); void slots.reload(); throw err })
-    setDone(visit ?? ''); set({ name: '', phone: '', email: '', address: '', note: '' }); setTime(''); void slots.reload(); onDone()
-  }) }}><h2>{t('احجز زيارة قياس', 'Book a measuring visit')}</h2>
-    <div className="chips" role="group" aria-label={t('اليوم', 'Day')}>{days.map(d => <button key={dayOf(d)} type="button" aria-pressed={day === dayOf(d)} onClick={() => { setDay(dayOf(d)); setTime('') }}>{fmt.format(d)}</button>)}</div>
-    <Loaded from={slots}>{free => free.length ? <div className="chips" role="group" aria-label={t('الساعة', 'Time')}>{free.map(s => <button key={s} type="button" dir="ltr" aria-pressed={time === s} onClick={() => setTime(time === s ? '' : s)}>{s}</button>)}</div> : <p>{t('هاليوم مليان، جرّب يوم تاني.', 'This day is full. Try another.')}</p>}</Loaded>
-    <div className="grid2"><TextField label={t('الاسم', 'Name')} autoComplete="name" value={f.name} onChange={name => set({ ...f, name })} required maxLength={100} /><TextField label={t('الهاتف', 'Phone')} type="tel" dir="ltr" autoComplete="tel" pattern="[+0-9][0-9 ()\-]{5,24}" value={f.phone} onChange={phone => set({ ...f, phone })} required /><TextField label={t('الإيميل (اختياري)', 'Email (optional)')} type="email" dir="ltr" autoComplete="email" value={f.email} onChange={email => set({ ...f, email })} /><TextField label={t('العنوان', 'Address')} autoComplete="street-address" value={f.address} onChange={address => set({ ...f, address })} maxLength={200} /><Area label={t('ملاحظات', 'Notes')} rows={2} value={f.note} onChange={note => set({ ...f, note })} /></div>
-    <Button type="submit" kind="main" disabled={busy || (!time && !list.length)}>{time ? t('احجز الموعد', 'Book the visit') : t('ابعت الطلب بلا موعد', 'Send without a visit')}</Button></form>
 }
