@@ -4,7 +4,7 @@ import {
 } from '@sys/core'
 import type { Color, EdgeProfile, Extra, Fixture, Look, Material, PriceList, Template } from './catalog'
 import { defaultInput, priceLine, switchStone } from './engine'
-import type { CounterInput, LineInput, Piece } from './input'
+import { lineInput, type CounterInput, type Piece } from './input'
 import { readCatalog, setup } from './methods'
 import { newPiece } from './shape'
 
@@ -141,7 +141,8 @@ export function seedDemo(store: Store, now: Date) {
   const ctxAt = (d: Date): Ctx => ({ store, now: d, demo: true, company: store.get<Company>('companies', cid), log() {} })
   type W = [room: string, pieces: Piece[], material: string, color: string, qty?: number, patch?: Partial<CounterInput>, status?: LineStatus]
   const lines = (ws: W[]): Line[] => ws.map(([room, pieces, material, color, qty = 1, patch, status = 'included']) => {
-    const input: LineInput = { ...switchStone(cat, defaultInput(cat, pieces)!, material, color), ...patch }
+    // Read like a real save, so the first save of this quote finds the line unchanged.
+    const input = lineInput.parse({ ...switchStone(cat, defaultInput(cat, pieces)!, material, color), ...patch })
     return { id: randomId(), room, qty, status, note: '', input, calc: priceLine(cat, input, 'USD') }
   })
   const quote = (customerId: string, d: number, ws: W[], state: 'draft' | 'sent' | 'viewed' | 'declined' | 'approved', discount = 0, id = randomId(), token?: string) => {

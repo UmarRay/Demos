@@ -102,7 +102,11 @@ function CounterEditor({ cat, value: v, onChange, reload }: { cat: Catalog; valu
   const lists = cat.lists.filter(l => l.active || l.id === v.listId)
   const items = s.plan.parts.map(x => ({ key: x.key, part: x, piece: v.pieces[x.piece], name: partName(tx, x.kind, x.piece, many) }))
   /** Freezes every piece where it is, then moves one. */
-  const place = (key: string, to: CounterInput['layout'][string]) => {
+  const place = (key: string, want: CounterInput['layout'][string]) => {
+    // A piece let go near the rim is pushed back onto the good part of the slab.
+    const at = s.plan.placed.find(p => p.key === key)!, [w, h] = at.turned === want.turned ? [at.w, at.h] : [at.h, at.w], { trim } = cat.rates
+    const hold = (n: number, room: number) => Math.max(trim, Math.min(n, room - trim))
+    const to = { ...want, x: hold(want.x, s.material.slabW - w), y: hold(want.y, s.material.slabH - h) }
     const layout = { ...Object.fromEntries(s.plan.placed.map(p => [p.key, { slab: p.slab, x: p.x, y: p.y, turned: p.turned }])), [key]: to }
     const got = planCounter(s.material, { pieces: v.pieces, layout }, cat.fixtures, cat.rates)
     if (got.placed.find(p => p.key === key)?.byHand) up({ layout })

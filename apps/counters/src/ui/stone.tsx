@@ -65,13 +65,13 @@ export const Slab = memo(function Slab({ color, w, h, photo }: { color: Color; w
     return <><defs><pattern id={id} width={cell} height={cell} patternUnits="userSpaceOnUse"><rect width={cell} height={cell} fill={base} />
       {spots.map((s, i) => <ellipse key={i} cx={s.x} cy={s.y} rx={s.r} ry={s.r * s.k} fill={s.tone} opacity={s.o} />)}</pattern></defs><rect width={w} height={h} fill={`url(#${id})`} /></>
   }
-  if (color.look === 'cloudy') return <><rect width={w} height={h} fill={base} />
-    {Array.from({ length: 26 }, (_, i) => <ellipse key={i} cx={roll() * w} cy={roll() * h} rx={180 + roll() * 520} ry={50 + roll() * 150} fill={i % 3 ? v : shade(base, 0.35)} opacity={0.08 + roll() * 0.12} transform={`rotate(${-12 + roll() * 24} ${w / 2} ${h / 2})`} />)}</>
-  return <><rect width={w} height={h} fill={base} /><g fill="none" stroke={v} strokeLinecap="round">
+  if (color.look === 'cloudy') return <svg width={w} height={h}><rect width={w} height={h} fill={base} />
+    {Array.from({ length: 26 }, (_, i) => <ellipse key={i} cx={roll() * w} cy={roll() * h} rx={180 + roll() * 520} ry={50 + roll() * 150} fill={i % 3 ? v : shade(base, 0.35)} opacity={0.08 + roll() * 0.12} transform={`rotate(${-12 + roll() * 24} ${w / 2} ${h / 2})`} />)}</svg>
+  return <svg width={w} height={h}><rect width={w} height={h} fill={base} /><g fill="none" stroke={v} strokeLinecap="round">
     {Array.from({ length: 5 }, (_, i) => <path key={`w${i}`} d={vein(roll, w, h, 240)} strokeWidth={60 + roll() * 110} opacity={0.1 + roll() * 0.08} />)}
     {Array.from({ length: 9 }, (_, i) => <path key={i} d={vein(roll, w, h, 200)} strokeWidth={5 + roll() ** 2 * 26} opacity={0.35 + roll() * 0.45} />)}
     {Array.from({ length: 12 }, (_, i) => <path key={`t${i}`} d={vein(roll, w, h, 320)} strokeWidth={2 + roll() * 4} opacity={0.3 + roll() * 0.3} />)}
-  </g></>
+  </g></svg>
 })
 /** A flat sample of a stone, for lists and choosers. */
 export function Swatch({ m, c, slug }: { m: Material; c: Color; slug?: string }) {

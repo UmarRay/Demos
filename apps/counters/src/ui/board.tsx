@@ -130,7 +130,7 @@ function Inspector({ p, cat, unit, picked, pick, change, simple, names, onCopy, 
     return <div key={c.id} className={`edgerow ${chosen?.cut === c.id ? 'on' : ''}`} onFocus={() => pick({ piece: p.id, cut: c.id })}>
       <Pick label={t('الفتحة', 'Opening')} value={c.fixtureId} onChange={fixtureId => set({ fixtureId })} items={list(cat.fixtures.filter(x => x.active || x.id === c.fixtureId))} />
       {!simple && <><LengthField label={t('المركز من أول القطعة', 'Centre along')} unit={unit} value={c.x} onChange={x => set({ x })} /><LengthField label={t('المركز من الظهر', 'Centre from the back')} unit={unit} value={c.y} onChange={y => set({ y })} /></>}
-      {f && (f.kind === 'sink' || f.kind === 'tap') && <Check label={t('من عند الزبون', 'Customer brings it')} value={c.own} onChange={own => set({ own })} />}
+      {f && (simple ? f.kind === 'sink' : f.price > 0 || c.own) && <Check label={simple ? t('عندي مغسلة', 'I have my own') : t('من عند الزبون', 'Customer brings it')} value={c.own} onChange={own => set({ own })} />}
       <button type="button" className="iconbtn" aria-label={t('شيل الفتحة', 'Remove opening')} onClick={() => up({ cuts: p.cuts.filter(x => x.id !== c.id) })}><Icon name="close" /></button></div>
   }
   const addCut = (fixtureId: string) => { const id = randomId(6), f = cat.fixtures.find(x => x.id === fixtureId), sink = p.cuts.find(c => cat.fixtures.find(x => x.id === c.fixtureId)?.kind === 'sink')

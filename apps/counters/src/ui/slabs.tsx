@@ -52,7 +52,7 @@ export function SlabSheet({ items, placed, slabs, material: m, color, photo, uni
           <g clipPath={`url(#${id}b)`}><path d={it.part.shape ? outlinePath(it.piece) : pathOf([{ x: 0, y: 0 }, { x: it.part.w, y: 0 }, { x: it.part.w, y: it.part.h }, { x: 0, y: it.part.h }])} transform={css(mat)} className="cutline" strokeWidth={2.5 * k} /></g>
         </g>
         <rect width={at.w} height={at.h} className="frame" strokeWidth={(picked === at.key ? 4 : 1) * k} />
-        <text x={at.w / 2} y={at.h / 2} fontSize={size} strokeWidth={size / 4} textAnchor="middle" dominantBaseline="central" transform={upright ? `rotate(-90 ${at.w / 2} ${at.h / 2})` : undefined}>{it.name} · {fromMm(it.part.w, unit)}×{fromMm(it.part.h, unit)}</text>
+        <text x={at.w / 2} y={at.h / 2} fontSize={size} strokeWidth={size / 4} textAnchor="middle" dominantBaseline="central" transform={upright ? `rotate(-90 ${at.w / 2} ${at.h / 2})` : undefined}>{`\u2068${it.name}\u2069`} · {fromMm(it.part.w, unit)}×{fromMm(it.part.h, unit)}</text>
       </g>
     })}
   </svg>
