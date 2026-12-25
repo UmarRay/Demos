@@ -41,8 +41,8 @@ export interface SpecRow { label: Text; value: Text; staff?: boolean }
 export interface Calc {
   title: Text; unitPrice: Money; unitCost: Money
   breakdown: BreakdownRow[]; specs: SpecRow[]; problems: Text[]
-  /** Material to buy, grouped later into supplier orders. */
-  materials: { supplierId: string; label: Text; qty: number; unit: string }[]
+  /** Material to buy, grouped later into supplier orders. ref: the material's catalog id. */
+  materials: { supplierId: string; label: Text; qty: number; unit: string; ref?: string }[]
 }
 export interface Line<I = unknown> { id: string; room: string; qty: number; status: LineStatus; note: string; input: I; calc: Calc }
 

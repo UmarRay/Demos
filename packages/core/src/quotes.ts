@@ -20,23 +20,39 @@ const noCost = <T extends { cost: number; margin: number; marginPct: number }>(t
 
 export function quoteFor(ctx: AuthedCtx, q: Quote): Quote {
   if (can(ctx.user.role, 'costs')) return q
-  return { ...q, versions: q.versions.map(v => ({ ...v, lines: v.lines.map(l => ({ ...l, calc: hideCosts(l.calc) })) })) }
+  return { ...q, versions: q.versions.map(v => ({ ...v, lines: v.lines.map(l => ({ ...l, input: zeroed(l.input, ['cost']), calc: hideCosts(l.calc) })) })) }
 }
 export const totalsFor = (ctx: AuthedCtx, v: QuoteVersion) => can(ctx.user.role, 'costs') ? versionTotals(v) : noCost(versionTotals(v))
 
+const withoutCost = (input: unknown) => {
+  if (!input || typeof input !== 'object') return input
+  const { cost: _, ...rest } = input as { cost?: unknown }
+  return rest
+}
+/** Staff keep the shape of the input, so the line still opens in the editor, with zero in place of hidden money. */
+const zeroed = (input: unknown, keys: string[]) => {
+  if (!input || typeof input !== 'object') return input
+  return Object.fromEntries(Object.entries(input).map(([k, x]) => [k, keys.includes(k) && typeof x === 'number' ? 0 : x]))
+}
+/** Someone who cannot see costs cannot change one either: a saved line keeps the cost it had. */
+export function keepCost(ctx: AuthedCtx, input: unknown, old: unknown) {
+  if (can(ctx.user.role, 'costs') || !input || typeof input !== 'object' || !('cost' in input)) return input
+  const before = old && typeof old === 'object' && 'cost' in old ? old.cost : 0
+  return { ...input, cost: before }
+}
 /** Customers never see internal lines, costs, suppliers or staff notes on a line. */
-export const publicLines = (lines: Line[]) => lines.filter(l => l.status !== 'internal' && l.status !== 'draft').map(l => ({
-  id: l.id, room: l.room, qty: l.qty, status: l.status, title: l.calc.title, specs: l.calc.specs.filter(s => !s.staff), unitPrice: l.calc.unitPrice, input: l.input,
+export const publicLines = (lines: Line[], publicInput: (input: any) => unknown = withoutCost) => lines.filter(l => l.status !== 'internal' && l.status !== 'draft').map(l => ({
+  id: l.id, room: l.room, qty: l.qty, status: l.status, title: l.calc.title, specs: l.calc.specs.filter(s => !s.staff), unitPrice: l.calc.unitPrice, input: publicInput(l.input),
 }))
 
 export function orderFor(ctx: AuthedCtx, o: Order): Order {
   const { role } = ctx.user
   if (can(role, 'costs')) return o
-  const lines = o.lines.map(l => ({ ...l, calc: hideCosts(l.calc) }))
+  const lines = o.lines.map(l => ({ ...l, input: zeroed(l.input, ['cost']), calc: hideCosts(l.calc) }))
   if (can(role, 'sales')) return { ...o, lines, totals: noCost(o.totals) }
   // The workshop needs sizes and materials, not money.
   const zero = { subtotal: 0, discount: 0, net: 0, tax: 0, total: 0, deposit: 0, cost: 0, margin: 0, marginPct: 0 }
-  return { ...o, totals: zero, payments: [], lines: o.lines.map(l => ({ ...l, calc: { ...l.calc, unitPrice: 0, unitCost: 0, breakdown: [] } })) }
+  return { ...o, totals: zero, payments: [], lines: o.lines.map(l => ({ ...l, input: zeroed(l.input, ['cost', 'price']), calc: { ...l.calc, unitPrice: 0, unitCost: 0, breakdown: [] } })) }
 }
 
 /** Reads a record of the caller's company, and of the caller alone if they only see their own. */
