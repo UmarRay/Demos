@@ -28,6 +28,8 @@ OWNER_EMAIL=you@example.com OWNER_PASSWORD='...' TZ=Asia/Dubai npm start -w @app
 
 The first start creates one company and its owner. `PLATFORM_EMAIL` and `PLATFORM_PASSWORD` add an account that manages all companies. Also: `PORT`, `DB_FILE`, `COMPANY_SLUG`, `TRUST_PROXY=1` behind one reverse proxy. Set `TZ` to the shop's time zone, because visit times use it. Cookies need HTTPS; for a local try over HTTP set `INSECURE_COOKIES=1`.
 
+`EMBED_ORIGINS=https://shop.example` lets that website show the public site in a frame (several are separated by commas). Without it, no site can.
+
 Never set `DEMO=1` on a system with real customers: it lets anyone enter the sample company without a password.
 
 ## Layout

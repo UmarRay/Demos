@@ -61,9 +61,11 @@ async function firstCompany(store: Store, system: System) {
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
 }
+/** Websites that may show the public site in a frame. The session cookie is SameSite, so nobody is signed in there. */
+const EMBED = (process.env.EMBED_ORIGINS ?? '').split(/[\s,]+/).filter(o => /^https:\/\/[a-z0-9.*-]+(:\d+)?$/i.test(o))
 const HEADERS = {
-  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...(!EMBED.length && { 'X-Frame-Options': 'DENY' }),
+  'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors ${EMBED.join(' ') || "'none'"}`,
 }
 
 /** Counts calls per address in fixed one-minute windows. */
