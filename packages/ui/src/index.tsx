@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { ActivityPage, OrderPage, Orders, Platform, Reports, SettingsPage, Suppliers, Team } from './admin'
 import { CustomerQuote } from './customer'
 import { AppContext, Button, Empty, Icon, Loaded, TextField, go, useAction, useApi, useApp, useRoute, type IconName, type Me, type RawCall, type SystemUi } from './kit'
-import { ROLE } from './labels'
+import { ROLE, addLabels } from './labels'
 import { PrintOrder, PrintQuote } from './print'
 import { Calendar, CustomerPage, Customers, QuotePage, Quotes, Today } from './sales'
 import './styles.css'
@@ -125,7 +125,10 @@ function App({ ui, transport }: { ui: SystemUi; transport: Transport }) {
   return <AppContext.Provider value={value}><Loaded from={{ data: me.data, error: me.error, reload: refresh }}>{() => <>{me.data!.demo && <DemoBar />}<Router /></>}</Loaded>
     <Toast note={note} /></AppContext.Provider>
 }
-export const mount = (ui: SystemUi, transport: Transport) => createRoot(document.getElementById('root')!).render(<StrictMode><App ui={ui} transport={transport} /></StrictMode>)
+export function mount(ui: SystemUi, transport: Transport) {
+  if (ui.labels) addLabels(ui.labels)
+  createRoot(document.getElementById('root')!).render(<StrictMode><App ui={ui} transport={transport} /></StrictMode>)
+}
 
 /** Talks to @sys/server. The session lives in an HttpOnly cookie. */
 export const httpTransport = (): Transport => ({
