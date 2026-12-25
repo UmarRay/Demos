@@ -181,7 +181,8 @@ export function calculate(facts: Facts, c: Choice, used: Used, rules: Rules): Pl
   const borrowerSubsidy = c.buydownBy === 'borrower' ? subsidy : 0
   const costs = closing - financed + prepaid + borrowerSubsidy
   const now = baseline(facts)
-  const savingMonthly = now ? now.total - total : null
+  // Compared with the lasting payment, not with the reduced one of the first years.
+  const savingMonthly = now ? now.total - total - (full - (paid[0]?.due ?? 0)) : null
   const spent = closing + borrowerSubsidy
   // Money the lender charges for the loan itself. Services, taxes and prepaid bills are not part of it.
   const finance = add(fees.filter(f => f.group === 'lender'))
