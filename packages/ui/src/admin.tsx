@@ -27,6 +27,7 @@ export function OrderPage({ id }: { id: string }) {
     const update = (p: { stage?: OrderStage; due?: string; workNote?: string }) => act(async () => { await api('orders.update', { id, stage: o.stage, due: o.due, workNote: o.workNote, ...p }); await data.reload() }, t('انحفظ', 'Saved'))
     const at = ORDER_STAGES.indexOf(o.stage)
     return <Page title={o.number} sub={has('sales') ? <a href={`#app-customer-${customer.id}`}>{customer.name}</a> : customer.name} actions={<>
+      {ui.orderLink && ui.pages.some(p => p.id === ui.orderLink!.page && [p.need].flat().some(has)) && <Button kind="main" onClick={() => go(`app-${ui.orderLink!.page}-${id}`)}>{tx(ui.orderLink.label)}</Button>}
       <Button onClick={() => go(`print-factory-${id}`)}>{t('ورقة الورشة', 'Workshop sheet')}</Button>{has('sales') && <><Button onClick={() => go(`print-invoice-${id}`)}>{t('الفاتورة', 'Invoice')}</Button><Button onClick={() => go(`app-quote-${o.quoteId}`)}>{t('العرض', 'Quote')}</Button></>}</>}>
       <ol className="steps">{ORDER_STAGES.map((s, i) => <li key={s} className={i < at ? 'done' : i === at ? 'here' : ''}><button type="button" disabled={!has('orders') || busy || i === at} onClick={() => update({ stage: s })}>{tx(ORDER[s])}</button></li>)}</ol>
       <div className="builder"><div>
@@ -36,7 +37,7 @@ export function OrderPage({ id }: { id: string }) {
             <Button small onClick={() => navigator.clipboard.writeText(`${p.number}\n${p.items.map(i => `${i.qty} ${tx(UNIT_OF[i.unit])} ${tx(i.label)}`).join('\n')}`).then(() => toast(t('انتسخ', 'Copied')), () => toast(t('ما قدرنا ننسخ', 'Could not copy'), true))}>{t('انسخ الطلبية', 'Copy as text')}</Button>
             {p.status !== 'received' && <Button small disabled={busy} onClick={() => act(async () => { await api('purchases.update', { id: p.id, status: p.status === 'draft' ? 'ordered' : 'received' }); await data.reload() })}>{p.status === 'draft' ? t('علّمها انطلبت', 'Mark ordered') : t('علّمها وصلت', 'Mark received')}</Button>}</div></div>
             <ul>{p.items.map((i, n) => <li key={n}><b>{i.qty} {tx(UNIT_OF[i.unit])}</b> {tx(i.label)}</li>)}</ul></div>)
-            : <Empty action={<Button disabled={busy} onClick={() => act(async () => { await api('orders.purchase', { id }); await data.reload() })}>{t('جهّز طلبات الموردين', 'Prepare supplier orders')}</Button>}>{t('بنجمع القماش والقطع حسب كل مورد.', 'Fabric and parts are grouped by supplier.')}</Empty>}</section>}
+            : <Empty action={<Button disabled={busy} onClick={() => act(async () => { await api('orders.purchase', { id }); await data.reload() })}>{t('جهّز طلبات الموردين', 'Prepare supplier orders')}</Button>}>{t('بنجمع المواد والقطع حسب كل مورد.', 'Materials and parts are grouped by supplier.')}</Empty>}</section>}
       </div><aside className="panel sticky">
         <h2>{t('المتابعة', 'Tracking')}</h2>
         {has('orders') ? <><TextField label={t('موعد التسليم', 'Due date')} type="date" value={o.due} onChange={due => due && update({ due })} /><Area label={t('ملاحظات الورشة', 'Workshop notes')} value={work ?? o.workNote} onChange={setWork} />
@@ -54,7 +55,7 @@ export function OrderPage({ id }: { id: string }) {
 }
 
 // ---------- reports ----------
-const Bars = ({ rows }: { rows: { label: string; value: number; text: string }[] }) => {
+export const Bars = ({ rows }: { rows: { label: string; value: number; text: string }[] }) => {
   const top = Math.max(1, ...rows.map(r => r.value))
   return <div className="bars">{rows.map((r, i) => <div key={i}><span>{r.label}</span><i><b style={{ width: `${(r.value / top) * 100}%` }} /></i><strong>{r.text}</strong></div>)}</div>
 }
