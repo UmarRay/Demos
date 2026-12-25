@@ -352,21 +352,23 @@ const mineOnly = {
   })),
   /** A visitor's request: a new customer, a requested meeting and, if they used the calculator, a draft plan. */
   'site.request': open(z.object({
-    slug: s.short, name: s.need, phone: z.string().trim().regex(/^[+\d][\d\s()-]{5,24}$/), email: s.email, note: s.long,
-    visit: s.stamp.nullable(), input: f.visitor.nullable(), productIds: z.array(s.id).max(4),
+    slug: s.short, name: s.need, phone: z.string().trim().regex(/^[+\d][\d\s()-]{5,24}$/), email: s.email, address: s.short, note: s.long,
+    // The shared booking form calls what a visitor asks about 'windows'. Here it is one calculation.
+    visit: s.stamp.nullable(), windows: z.array(z.object({ room: s.short, qty: z.literal(1), input: f.interest })).max(1),
   }), (ctx, i) => {
     const company = companyBySlug(ctx, i.slug), companyId = company.id
     ctx.company = company
     if (i.visit && !freeSlots(ctx, company, i.visit.slice(0, 10)).includes(i.visit.slice(11))) throw new AppError('slot_gone', 409)
     const customer = ctx.store.put<Customer>('customers', {
-      id: randomId(), companyId, name: i.name, phone: i.phone, email: i.email, address: '', source: 'website', ownerId: null, stage: 'lead',
+      id: randomId(), companyId, name: i.name, phone: i.phone, email: i.email, address: i.address, source: 'website', ownerId: null, stage: 'lead',
       notes: i.note ? [{ at: ctx.now.toISOString(), by: i.name, text: i.note }] : [], createdAt: ctx.now.toISOString(),
     })
     if (i.visit) ctx.store.put<Appointment>('appointments', { id: randomId(), companyId, customerId: customer.id, userId: null, kind: 'measure', start: i.visit, mins: company.settings.visitMins, status: 'requested', note: '' })
-    if (i.input) {
-      const cat = readCatalog(ctx.store, companyId), facts = visitorFacts(i.input, cat), { products, fees } = publicOffer(cat, i.input.goal)
+    const ask = i.windows[0]?.input
+    if (ask) {
+      const cat = readCatalog(ctx.store, companyId), facts = visitorFacts(ask, cat), { products, fees } = publicOffer(cat, ask.goal)
       const v = newVersion(ctx, company, cat, 1, facts)
-      if (cat.fees.some(x => x.id === fees.id)) v.scenarios = products.filter(p => i.productIds.includes(p.id)).map(p => scenario(cat, facts, visitorChoice(randomId(), p, fees, i.input!)))
+      if (cat.fees.some(x => x.id === fees.id)) v.scenarios = products.filter(p => ask.productIds.includes(p.id)).map(p => scenario(cat, facts, visitorChoice(randomId(), p, fees, ask)))
       newPlan(ctx, customer.id, v)
     }
     ctx.log('site.request', i.name)

@@ -42,4 +42,6 @@ export const lending = z.object({
 })
 /** What a visitor types in the calculator. */
 export const visitor = z.object({ goal, price: money.min(1), down: money, income: money, cashOut: money, balance: money, ratePct: rate, payment: money })
+/** The calculator as it goes with a request, together with the loans the visitor marked. */
+export const interest = visitor.extend({ productIds: z.array(s.id).max(4) })
 export type Visitor = z.infer<typeof visitor>
