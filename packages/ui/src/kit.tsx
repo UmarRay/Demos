@@ -16,6 +16,8 @@ export interface SystemUi {
   newInput(call: RawCall): Promise<unknown>
   /** Extra screens in the staff app, shown to people with the permission. */
   pages: { id: string; label: Text; icon: IconName; need: Permission; Page: ComponentType }[]
+  /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
+  words?: Record<string, Text>
   Site: ComponentType<{ slug: string }>
   /** Standard staff screens this system replaces with its own, or leaves out with null. */
   screens?: Partial<Record<ScreenId, { label?: Text; icon?: IconName; Page: ComponentType<{ id: string }> } | null>>
@@ -53,13 +55,15 @@ export function useApp() {
   const app = useContext(AppContext)
   const { lang, me } = app
   const settings = me.company?.settings
-  const t = (ar: string, en: string) => (lang === 'ar' ? ar : en)
+  const words = app.ui.words ?? {}
+  const own = (en: string) => (Object.hasOwn(words, en) ? words[en] : undefined)
+  const t = (ar: string, en: string) => tx(own(en) ?? { ar, en }, lang)
   const say = (e: unknown) => {
     const { code, detail } = e as { code?: string; detail?: string }
     return tx(ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
   }
   return {
-    ...app, t, say, settings, tx: (x?: Text) => tx(x, lang),
+    ...app, t, say, settings, tx: (x?: Text) => tx((x && own(x.en)) ?? x, lang),
     money: (n: number, currency = settings?.currency ?? 'USD') => formatMoney(n, currency),
     has: (p: Permission) => !!me.user && can(me.user.role, p),
     date: (iso?: string) => iso ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00` : iso)) : '',
