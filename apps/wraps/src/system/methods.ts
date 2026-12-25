@@ -1,5 +1,5 @@
 import {
-  AppError, companyBySlug, dayOf, draftQuote, freeSlots, latest, mine, open, owned, randomId, schemas as s, secured, slow, stateOf, versionTotals,
+  AppError, companyBySlug, dayOf, draftQuote, freeSlots, latest, limited, mine, open, owned, randomId, schemas as s, secured, slow, stateOf, versionTotals,
   type Appointment, type AuthedCtx, type Company, type Ctx, type Customer, type Line, type Quote, type Rec, type Store, type Supplier,
 } from '@sys/core'
 import { z } from 'zod'
@@ -117,7 +117,7 @@ export const wrapMethods = {
   }),
 
   // ---------- pictures ----------
-  'photos.save': secured('sales', z.object({ image }), (ctx, i) => ({ id: savePhoto(ctx, ctx.company.id, i.image) })),
+  'photos.save': limited(30, secured('sales', z.object({ image }), (ctx, i) => ({ id: savePhoto(ctx, ctx.company.id, i.image) }))),
   /** Removes the customer's picture for good, for example when they ask for it. */
   'photos.remove': secured('sales', z.object({ leadId: s.id }), (ctx, i) => {
     const lead = owned<Lead>(ctx, 'leads', i.leadId)
@@ -172,7 +172,7 @@ export const wrapMethods = {
     const { color, logo, title, branches, aiMonthly } = readStudio(ctx.store, c.id)
     return { color, logo, title, branches, ai: !!renderer() && aiMonthly > 0 }
   }),
-  'site.track': open(z.object({ slug: s.short, what: z.enum(['views', 'previews']) }), (ctx, i) => count1(ctx, companyBySlug(ctx, i.slug).id, i.what)),
+  'site.track': limited(30, open(z.object({ slug: s.short, what: z.enum(['views', 'previews']) }), (ctx, i) => count1(ctx, companyBySlug(ctx, i.slug).id, i.what))),
   'site.catalog': open(z.object({ slug: s.short }), (ctx, i) => {
     const c = companyBySlug(ctx, i.slug)
     return publicCatalog(readCatalog(ctx.store, c.id), c.settings.publicPrices)
@@ -184,7 +184,7 @@ export const wrapMethods = {
     return { price: price(c, calc.unitPrice), problems: calc.problems, title: calc.title, advice: advise(cat, i.input) }
   }),
   /** The AI picture, only once a service is connected and within the company's monthly limit. */
-  'site.render': slow(open(z.object({ slug: s.short, photo: image, input: carInput }), async (ctx, i) => {
+  'site.render': limited(6, slow(open(z.object({ slug: s.short, photo: image, input: carInput }), async (ctx, i) => {
     const c = companyBySlug(ctx, i.slug), r = renderer()
     if (!r) throw new AppError('no_ai', 409)
     const cat = publicCatalog(readCatalog(ctx.store, c.id), true)
@@ -200,7 +200,7 @@ export const wrapMethods = {
     const out = image.safeParse((await r.render({ photo: i.photo, prompt: promptFor(cat, i.input, extra) })).image)
     if (!out.success) throw new AppError('invalid', 502)
     return { image: out.data }
-  })),
+  }))),
   /** Anyone with a picture's long random id can see it, the same way a quote link works. */
   'site.photo': open(z.object({ id: s.id }), (ctx, i) => {
     const p = ctx.store.get<Photo>('photos', i.id)

@@ -47,6 +47,7 @@ function priceCar(cat: Catalog, i: CarInput): Calc {
   const round = (n: number): Money => Math.round(n / rules.step) * rules.step
   const add = (label: Text, qty: number, unit: string, rate: Money, amount: Money, cost: Money) => { if (amount || cost) out.breakdown.push({ label, qty, unit, rate, amount, cost }) }
 
+  if (!size.base[i.service]) problem('ما في سعر لهالحجم بعد', 'This car size has no price yet')
   if (!film.active) problem('الفيلم موقوف من الكتالوج', 'This film is switched off')
   if (!color) problem(i.service === 'tint' ? 'اختار درجة التظليل' : 'اختار اللون', i.service === 'tint' ? 'Choose a shade' : 'Choose a colour')
   if (i.packageId && !pack) problem('الباقة ما عادت موجودة', 'This package no longer exists')
