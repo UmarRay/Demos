@@ -260,6 +260,7 @@ export function QuotePage({ id }: { id: string }) {
       {last.status === 'declined' && <div className="notice"><p>{t('سبب الرفض:', 'Reason:')} {last.reason || t('ما ذكر سبب', 'none given')}</p></div>}
       <div className="builder">
         <div>
+          {ui.panels?.quote && <ui.panels.quote quote={quote} editable={editable} onChanged={() => { setShown(null); void data.reload() }} />}
           {rooms.map(room => <section key={room} className="panel"><h2>{room || t('بلا غرفة', 'No room')}</h2>
             {v.lines.filter(l => l.room === room).map(l => <article key={l.id} className={`line ${l.status}`}>
               <ui.LinePicture input={l.input} />

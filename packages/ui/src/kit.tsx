@@ -1,6 +1,6 @@
 import {
   can, currencyDigits, formatMoney, fromMinor, fromMm, toMinor, toMm, tx,
-  type Client, type CoreMethods, type Lang, type Out, type Permission, type Text, type Unit,
+  type Client, type CoreMethods, type Lang, type Order, type Out, type Permission, type Quote, type Text, type Unit,
 } from '@sys/core'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react'
 
@@ -14,8 +14,16 @@ export interface SystemUi {
   LineEditor: ComponentType<{ value: unknown; onChange(input: unknown): void }>
   LinePicture: ComponentType<{ input: unknown; slug?: string }>
   newInput(call: RawCall): Promise<unknown>
-  /** Extra screens in the staff app, shown to people with the permission. */
-  pages: { id: string; label: Text; icon: IconName; need: Permission; Page: ComponentType }[]
+  /** Extra screens in the staff app, shown to people with the permission, or with any one of several. */
+  pages: { id: string; label: Text; icon: IconName; need: Permission | Permission[]; Page: ComponentType }[]
+  /** Extra units, activity log actions and customer sources. */
+  labels?: { units?: Record<string, Text>; actions?: Record<string, Text>; sources?: Record<string, Text> }
+  /** The system's own block on shared pages. An order panel takes the place of the supplier orders section. */
+  panels?: {
+    quote?: ComponentType<{ quote: Quote; editable: boolean; onChanged(): void }>
+    order?: ComponentType<{ order: Order; onChanged(): void }>
+    customer?: ComponentType<{ token: string; onChanged(): void }>
+  }
   Site: ComponentType<{ slug: string }>
 }
 interface AppState {
@@ -53,7 +61,7 @@ export function useApp() {
   return {
     ...app, t, say, settings, tx: (x?: Text) => tx(x, lang),
     money: (n: number, currency = settings?.currency ?? 'USD') => formatMoney(n, currency),
-    has: (p: Permission) => !!me.user && can(me.user.role, p),
+    has: (p: Permission | Permission[]) => !!me.user && [p].flat().some(x => can(me.user!.role, x)),
     date: (iso?: string) => iso ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00` : iso)) : '',
   }
 }
