@@ -11,6 +11,7 @@
   },
   "scripts": {
     "curtains": "npm run dev -w @apps/curtains",
+    "stands": "npm run dev -w @apps/stands",
     "build": "npm run build -w @apps/curtains",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
