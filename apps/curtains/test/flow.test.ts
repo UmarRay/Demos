@@ -137,6 +137,22 @@ describe('public site', () => {
     const mine = (await call('sales', 'quotes.list')).find((q: any) => q.customerId === lead.id)
     expect(mine.total).toBeGreaterThan(0)
   })
+  it('takes no free line and no typed price from a visitor', async () => {
+    const ask = (input: unknown) => call(undefined, 'site.request', { slug: 'demo', name: 'Zed', phone: '+1 555 0199', email: '', address: '', note: '', visit: null, windows: [{ room: '', qty: 1, input }] })
+    const before = store.list('customers', 'demo').length
+    await fails(ask({ type: 'custom', title: 'Cheap', price: 1, cost: 0 }), 'invalid')
+    expect(store.list('customers', 'demo')).toHaveLength(before)
+    await ask({ ...line('a').input, price: 1 }) // an unknown field is dropped, not used
+    const q = store.list<Quote>('quotes', 'demo').at(-1)!
+    expect(q.versions[0].lines[0].calc.unitPrice).toBeGreaterThan(1000)
+  })
+  it('drops priced alternatives from the order', async () => {
+    const q = store.get<Quote>('quotes', 'q1')!
+    q.versions[0].lines[0].calc.specs.push({ label: { ar: '', en: 'Other' }, value: { ar: '', en: '$9' }, offer: true })
+    store.put('quotes', q)
+    const { orderId } = await call('manager', 'quotes.approve', { id: 'q1', by: 'N', picked: [] })
+    expect(store.get<any>('orders', orderId).lines.flatMap((l: any) => l.calc.specs).some((x: any) => x.offer)).toBe(false)
+  })
   it('is closed on days off and hides prices when asked to', async () => {
     expect(await call(undefined, 'site.slots', { slug: 'demo', date: '2026-12-25' })).toEqual([])
     const c = store.get<any>('companies', 'demo')
