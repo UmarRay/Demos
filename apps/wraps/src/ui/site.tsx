@@ -115,10 +115,10 @@ function Ask({ slug, shop, front, cars, art, picture, ai, withPhoto }: { slug: s
   return <form className="asking" onSubmit={e => { e.preventDefault(); void act(async () => {
     const visit = time ? `${day}T${time}` : null, image = cars.length ? picture() : null
     const r = await api('site.request', { slug, ...f, visit, cars, image, ai: ai && !!image }).catch(err => { setTime(''); void slots.reload(); throw err })
-    setDone({ look: r.look, visit, image }); set({ ...f, name: '', phone: '', email: '', note: '' }); setTime(''); void slots.reload()
+    setDone({ look: r.look, visit, image }); requestAnimationFrame(() => document.querySelector('.asking')?.scrollIntoView({ block: 'center' })); set({ ...f, name: '', phone: '', email: '', note: '' }); setTime(''); void slots.reload()
   }) }}><div className="askart">{art}<p>{withPhoto && cars.length > 0 ? t('صورة سيارتك مع التصميم بتوصل للورشة مع الطلب، وبتنشال إذا طلبت.', 'Your car’s picture goes to the shop with this request, and is deleted if you ask.') : t('منحفظ تصميمك على رابط بتقدر تشاركه.', 'We save your design at a link you can share.')}</p></div>
     <div><h2>{t('احفظ تصميمك واحجز فحص', 'Save your design and book a check')}</h2>
-      <div className="grid2"><TextField label={t('الاسم', 'Name')} autoComplete="name" value={f.name} onChange={name => set({ ...f, name })} required maxLength={100} /><TextField label={t('الهاتف', 'Phone')} type="tel" dir="ltr" autoComplete="tel" pattern="[+0-9][0-9 ()\-]{5,24}" value={f.phone} onChange={phone => set({ ...f, phone })} required /><TextField label={t('الإيميل (اختياري)', 'Email (optional)')} type="email" dir="ltr" autoComplete="email" value={f.email} onChange={email => set({ ...f, email })} />
+      <div className="grid2"><TextField label={t('الاسم', 'Name')} autoComplete="name" value={f.name} onChange={name => set({ ...f, name })} required maxLength={100} /><TextField label={t('الهاتف', 'Phone')} type="tel" dir="ltr" autoComplete="tel" pattern="[+0-9][0-9 \(\)\-]{5,24}" value={f.phone} onChange={phone => set({ ...f, phone })} required /><TextField label={t('الإيميل (اختياري)', 'Email (optional)')} type="email" dir="ltr" autoComplete="email" value={f.email} onChange={email => set({ ...f, email })} />
         {front.branches.length > 1 && <Pick label={t('الفرع', 'Branch')} value={f.branchId} onChange={branchId => set({ ...f, branchId })} items={front.branches.map(b => ({ id: b.id, label: tx(b.name) }))} />}</div>
       <span className="lbl">{t('موعد الفحص (اختياري)', 'Time for the check (optional)')}</span>
       <div className="chips" role="group" aria-label={t('اليوم', 'Day')}>{days.map(d => <button key={dayOf(d)} type="button" aria-pressed={day === dayOf(d)} onClick={() => { setDay(dayOf(d)); setTime('') }}>{fmt.format(d)}</button>)}</div>
@@ -136,9 +136,9 @@ function Look({ slug, shop, front, cat, id }: { slug: string; shop: Shop; front:
   return <Frame slug={slug} shop={shop} front={front}><Loaded from={data}>{d => {
     const look = lookOf(cat, d.cars.map(c => c.input))
     const total = d.cars.every(c => c.price !== null) ? d.cars.reduce((n, c) => n + c.price!, 0) : null
-    return <section className="looks"><div className="lookart">{photo ? <figure><img src={photo} alt={t('السيارة مع التصميم', 'The car with the design')} /><figcaption>{d.ai ? t('صورة ذكاء اصطناعي تقريبية.', 'An approximate AI picture.') : t('تلوين تقريبي على صورة حقيقية.', 'An approximate recolour of a real photo.')}</figcaption></figure> : <CarArt scene look={look} />}{!photo && <CarArt scene view="top" look={look} />}</div>
+    return <section className="looks"><div className="lookart">{photo ? <figure><img src={photo} alt={t('السيارة مع التصميم', 'The car with the design')} /><figcaption>{d.ai ? t('صورة ذكاء اصطناعي تقريبية.', 'An approximate AI picture.') : t('تلوين تقريبي للصورة، مو صورة ذكاء اصطناعي.', 'An approximate recolour of the picture, not an AI picture.')}</figcaption></figure> : <CarArt scene look={look} />}{!photo && <CarArt scene view="top" look={look} />}</div>
       <div className="lookinfo"><h1>{t('تصميم سيارتك', 'Your car design')}</h1><p>{date(d.createdAt)}</p>
-        {d.cars.map((c, n) => <article key={n}><h2>{tx(c.title)}</h2><p>{c.specs.map(s => tx(s.value)).join(' · ')}</p>{c.price !== null && <strong>{money(c.price, shop.currency)}</strong>}</article>)}
+        {d.cars.map((c, n) => <article key={n}><h2>{tx(c.title)}</h2><p>{c.specs.map((s, i) => <span key={i}>{i > 0 && ' · '}<bdi>{tx(s.value)}</bdi></span>)}</p>{c.price !== null && <strong>{money(c.price, shop.currency)}</strong>}</article>)}
         {total !== null && d.cars.length > 1 && <p className="sum">{t('المجموع التقديري', 'Estimated total')} <strong>{money(total, shop.currency)}</strong></p>}
         <Button kind="main" onClick={() => go(`site-${slug}`)}>{t('صمّم سيارتك', 'Design your own')}</Button></div></section>
   }}</Loaded></Frame>

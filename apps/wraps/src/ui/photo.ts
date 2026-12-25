@@ -19,12 +19,22 @@ export function wand(px: Pixels, mask: Mask, x: number, y: number, tolerance: nu
     if (px1 >= 0 && py >= 0 && px1 < w && py < h) { const i = (py * w + px1) * 4; r0 += data[i]; g0 += data[i + 1]; b0 += data[i + 2]; n++ }
   }
   r0 /= n; g0 /= n; b0 /= n
-  // Brightness may drift further than hue, because light changes along a body panel.
+  const l0 = (r0 + g0 + b0) / 3, c0 = Math.hypot(r0 - l0, g0 - l0, b0 - l0), sat0 = c0 / Math.max(r0, g0, b0, 1)
+  // Coloured paint is followed by its hue, through shadow and shine. White, grey and black paint has no hue to
+  // follow, so there brightness decides, and may drift further than colour because light changes along a panel.
+  const hued = sat0 > 0.25
+  const minCos = Math.cos(((8 + tolerance * 0.28) * Math.PI) / 180), minSat = sat0 * Math.max(0.25, 0.6 - tolerance * 0.004)
   const near = (i: number) => {
-    const r = data[i] - r0, g = data[i + 1] - g0, b = data[i + 2] - b0, l = (r + g + b) / 3
-    return Math.abs(l) * 0.45 + Math.hypot(r - l, g - l, b - l) * 1.5 <= tolerance
+    const r = data[i], g = data[i + 1], b = data[i + 2]
+    if (hued) {
+      const m = (r + g + b) / 3, c = Math.hypot(r - m, g - m, b - m)
+      return c > 7 && c / Math.max(r, g, b) >= minSat && ((r - m) * (r0 - l0) + (g - m) * (g0 - l0) + (b - m) * (b0 - l0)) / (c * c0) >= minCos
+    }
+    const dr = r - r0, dg = g - g0, db = b - b0, l = (dr + dg + db) / 3
+    return Math.abs(l) * 0.45 + Math.hypot(dr - l, dg - l, db - l) * 1.5 <= tolerance
   }
-  const step = (a: number, b: number) => Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2]) <= 24 + tolerance
+  const jump = hued ? 60 + tolerance * 2 : 24 + tolerance
+  const step = (a: number, b: number) => Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2]) <= jump
   const seen = new Uint8Array(w * h)
   const stack = [start]
   seen[start] = 1
@@ -39,7 +49,22 @@ export function wand(px: Pixels, mask: Mask, x: number, y: number, tolerance: nu
       if (near(q * 4) && step(i, q * 4)) stack.push(q)
     }
   }
+  fillSpecks(mask, w, h, Math.ceil((w * h) / 3000))
   return found
+}
+/** Marks tiny unmarked islands inside the marked area: glints and dust, not door handles or badges. */
+function fillSpecks(mask: Mask, w: number, h: number, largest: number) {
+  const seen = new Uint8Array(w * h)
+  for (let s = 0; s < seen.length; s++) {
+    if (seen[s] || mask[s]) continue
+    const island = [s]
+    seen[s] = 1
+    for (let k = 0; k < island.length; k++) {
+      const p = island[k], cx = p % w
+      for (const q of [cx > 0 ? p - 1 : -1, cx < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < seen.length && !seen[q] && !mask[q]) { seen[q] = 1; island.push(q) }
+    }
+    if (island.length <= largest) for (const p of island) mask[p] = 255
+  }
 }
 export function brush(mask: Mask, w: number, h: number, x: number, y: number, r: number, value: 0 | 255) {
   for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(h - 1, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(w - 1, x + r); i++) if ((i - x) ** 2 + (j - y) ** 2 <= r * r) mask[j * w + i] = value

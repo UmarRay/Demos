@@ -55,12 +55,18 @@ export function CarArt({ look, view = 'side', scene, mark, onPick, picked, label
   const isSide = view === 'side'
   const { outline, parts, mirror } = isSide ? side : top
   const { belt, sill, roofA } = side.lines
-  const coated = (p: Part) => look.coats.find(c => c.parts.includes(p))
   const d = (list: Part[]) => list.filter(p => p !== 'mirrors').map(p => parts[p] ?? '').join('')
   const finishes = [...new Set([...look.coats.map(c => c.finish), 'gloss' as Finish])]
   const own = PANELS.filter(p => !look.coats.some(c => c.parts.includes(p)))
   const lightTop = isSide ? roofA[1] - 20 : -120
-  const mirrorCoat = coated('mirrors')
+  const mirrorCoat = look.coats.findLast(c => c.parts.includes('mirrors') && !(c.clear && c.finish === 'gloss')) ?? look.coats.find(c => c.parts.includes('mirrors'))
+  // Clear film shows whatever is under it: the colour wrap if there is one, else the paint.
+  const colour = (p: Part) => look.coats.find(c => !c.clear && c.parts.includes(p))
+  const layers = look.coats.flatMap((c, i) => {
+    if (!c.clear) return [{ ...c, key: `c${i}` }]
+    const under = [...new Set(c.parts.map(colour))].filter(u => !u || c.finish !== 'gloss')
+    return under.map((u, n) => ({ ...c, key: `c${i}-${n}`, color: u?.color ?? look.paint, pattern: u?.pattern, accent: u?.accent, parts: c.parts.filter(p => colour(p) === u) }))
+  })
   const layer = (key: string, color: string, finish: Finish, list: Part[], more?: { pattern?: Pattern; accent?: string }) => {
     const path = d(list)
     return path && <g key={key} clipPath={`url(#${id}-${key})`}><rect width="1000" height="420" y="-10" fill={color} />
@@ -80,7 +86,7 @@ export function CarArt({ look, view = 'side', scene, mark, onPick, picked, label
       <clipPath id={`${id}body`}><path d={outline} /></clipPath>
       <clipPath id={`${id}ridge`}><path d={`M0 -20H1000V${belt + 30}H0Z`} /></clipPath>
       <clipPath id={`${id}-own`}><path d={d(own)} /></clipPath>
-      {look.coats.map((c, i) => <clipPath key={i} id={`${id}-c${i}`}><path d={d(c.parts)} /></clipPath>)}
+      {layers.map(c => <clipPath key={c.key} id={`${id}-${c.key}`}><path d={d(c.parts)} /></clipPath>)}
     </defs>
     {scene && isSide && <g><path d="M-40 344H1040V440H-40Z" fill="#0b4a53" /><path d="M-40 344H1040V347H-40Z" fill="#fff" opacity=".25" /><path d="M120 -20H330L250 344H-40V240ZM480 -20H560L500 344H400ZM720 -20H1040V200L960 344H620Z" fill="#fff" opacity=".07" /></g>}
     {isSide ? <ellipse cx="500" cy={side.axle + side.r - 4} rx="465" ry="15" fill="#00171b" opacity={scene ? 0.55 : 0.22} /> : <rect x={top.lines.nose - 4} y={top.mid - top.w + 14} width={top.lines.tail - top.lines.nose + 14} height={top.w * 2 + 6} rx="60" fill="#00171b" opacity={scene ? 0.4 : 0.16} />}
@@ -88,7 +94,7 @@ export function CarArt({ look, view = 'side', scene, mark, onPick, picked, label
     <g clipPath={`url(#${id}body)`}>
       <path d={outline} fill={look.paint} /><path d={outline} fill={`url(#${id}gloss)`} />
       {layer('own', look.paint, 'gloss', own)}
-      {look.coats.map((c, i) => layer(`c${i}`, c.clear ? look.paint : c.color, c.finish, c.parts, c))}
+      {layers.map(c => layer(c.key, c.color, c.finish, c.parts, c))}
       {stripeTop}
       {isSide && <><path d={side.crease} fill="none" stroke="#fff" strokeWidth="2.5" opacity=".35" /><path d={side.crease} fill="none" stroke="#000" strokeWidth="5" opacity=".13" transform="translate(0 5)" />
         <path d={`M0 ${sill - 1}H1000V420H0Z`} fill="#14181a" opacity=".55" />
@@ -104,7 +110,7 @@ export function CarArt({ look, view = 'side', scene, mark, onPick, picked, label
     </g>
     {isSide && <clipPath id={`${id}panes`}><path d={(parts.glassFront ?? '') + (parts.glassRear ?? '')} /></clipPath>}
     <path d={outline} fill="none" stroke="#071315" strokeWidth="2.5" opacity=".5" />
-    <g><path d={mirror} fill={mirrorCoat && !mirrorCoat.clear ? mirrorCoat.color : look.paint} /><path d={mirror} fill={`url(#${id}${mirrorCoat?.finish ?? 'gloss'})`} stroke="#071315" strokeWidth="2" strokeOpacity=".5" /></g>
+    <g><path d={mirror} fill={colour('mirrors')?.color ?? look.paint} /><path d={mirror} fill={`url(#${id}${mirrorCoat?.finish ?? 'gloss'})`} stroke="#071315" strokeWidth="2" strokeOpacity=".5" /></g>
     {isSide && side.handles.map(([x, y]) => <rect key={x} x={x} y={y} width="34" height="7" rx="3.5" fill="#0b0e0f" opacity=".55" />)}
     {isSide && side.wheels.map(x => <g key={x} transform={`translate(${x} ${side.axle})`}><circle r={side.r} fill="#17191b" /><circle r={side.r * 0.74} fill="#5f6a6e" /><circle r={side.r * 0.69} fill="#24292b" />
       {Array.from({ length: 5 }, (_, i) => <path key={i} transform={`rotate(${i * 72 - 90})`} d={`M${side.r * 0.1} ${-side.r * 0.13}L${side.r * 0.69} ${-side.r * 0.2}Q${side.r * 0.72} 0 ${side.r * 0.69} ${side.r * 0.2}L${side.r * 0.1} ${side.r * 0.13}Z`} fill="#c9d2d4" stroke="#7d898c" strokeWidth="1.5" />)}

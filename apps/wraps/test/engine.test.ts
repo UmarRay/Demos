@@ -88,6 +88,16 @@ describe('recolouring a photo', () => {
     expect(m[10 * W + 20]).toBe(0)
     expect(count(m)).toBeLessThanOrEqual(20 * 14)
   })
+  it('follows coloured paint through shine and shadow, not onto grey ground', () => {
+    const p = photo()
+    // Red paint from dark to light on the left, grey ground of the same brightness range on the right.
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = 0.4 + y / H; p.data.set(x < 20 ? [170 * k, 40 * k, 44 * k, 255] : [90 * k, 88 * k, 86 * k, 255], (y * W + x) * 4) }
+    p.data.set([250, 250, 250, 255], (15 * W + 8) * 4) // a glint
+    const m = new Uint8Array(W * H)
+    wand(p, m, 4, 15, 46)
+    expect(count(m)).toBe(20 * H)
+    expect(m[15 * W + 8]).toBe(255)
+  })
   it('adds and erases with the brush and the outline', () => {
     const m = new Uint8Array(W * H)
     brush(m, W, H, 0, 0, 3, 255) // at the corner, partly outside the picture

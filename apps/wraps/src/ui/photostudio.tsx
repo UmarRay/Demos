@@ -63,10 +63,11 @@ export function PhotoStudio({ area, film, vlt, sample, onReady, onShown, ref }: 
     original: () => (plain.current ? jpeg(plain.current) : null),
   }))
 
-  const start = (img: CanvasImageSource, iw: number, ih: number) => {
+  const start = (img: CanvasImageSource, iw: number, ih: number, ground = '#fff') => {
     const k = Math.min(1, MAX / Math.max(iw, ih)), w = Math.round(iw * k), h = Math.round(ih * k)
     const c = document.createElement('canvas'); c.width = w; c.height = h
     const g = c.getContext('2d', { willReadFrequently: true })!
+    g.fillStyle = ground; g.fillRect(0, 0, w, h) // JPEG would turn see-through areas black
     g.drawImage(img, 0, 0, w, h)
     src.current = g.getImageData(0, 0, w, h)
     plain.current = c
@@ -81,7 +82,7 @@ export function PhotoStudio({ area, film, vlt, sample, onReady, onShown, ref }: 
   const useSample = async () => {
     const svg = drawn.current!.querySelector('svg')!.cloneNode(true) as SVGElement
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', '1000'); svg.setAttribute('height', '426')
-    try { start(await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`), 1000, 426) } catch { toast(t('ما قدرنا نفتح هالصورة', 'Could not open this picture'), true) }
+    try { start(await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`), 1000, 426, '#0e5a64') } catch { toast(t('ما قدرنا نفتح هالصورة', 'Could not open this picture'), true) }
   }
   const keep = () => { past.current.push({ area, mask: masks.current[area].slice() }); if (past.current.length > 25) past.current.shift(); future.current = [] }
   const swap = (from: typeof past.current, to: typeof past.current) => { const s = from.pop(); if (!s) return; to.push({ area: s.area, mask: masks.current[s.area].slice() }); masks.current[s.area] = s.mask; redraw() }
