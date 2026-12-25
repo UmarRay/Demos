@@ -5,7 +5,7 @@ import type { MortgageMethods } from '../system'
 import { costAt, rentOrOwn, yearAt } from '../system/engine'
 import type { PublicCalc } from '../system/methods'
 import type { Baseline, Facts, Monthly, PlanCalc, Rules } from '../system/model'
-import { Lines, Stack, type StackRow } from './charts'
+import { Lines, monthsAr, Stack, yearsAr, type StackRow } from './charts'
 import { COSTS, FEE_GROUP, MONTHLY } from './words'
 
 export const useMethods = () => useApi<MortgageMethods>()
@@ -19,7 +19,7 @@ export function DemoMark({ wide }: { wide?: boolean }) {
     : <span className="demomark">{t('رقم تجريبي', 'Demo figure')}</span>
 }
 export const rateText = (n: number) => `\u2066${Number(n.toFixed(3))}%\u2069`
-export const useSpan = () => { const { t } = useApp(); return (months: number) => { const y = Math.floor(months / 12), m = months % 12; return [y && t(`${y} سنة`, `${y} ${y === 1 ? 'year' : 'years'}`), m && t(`${m} شهر`, `${m} ${m === 1 ? 'month' : 'months'}`)].filter(Boolean).join(t(' و', ' ')) || t('0 شهر', '0 months') } }
+export const useSpan = () => { const { t } = useApp(); return (months: number) => { const y = Math.floor(months / 12), m = months % 12; return [y && t(yearsAr(y), `${y} ${y === 1 ? 'year' : 'years'}`), m && t(monthsAr(m), `${m} ${m === 1 ? 'month' : 'months'}`)].filter(Boolean).join(t(' و', ' ')) || t('0 شهر', '0 months') } }
 export const compact = (n: number, currency: string) => `\u2066${new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: 1 }).format(fromMinor(n, currency))}\u2069`
 /** Whole currency units: cents add nothing to a figure read across a table. */
 export const whole = (n: number, currency: string) => formatMoney(n, currency).replace(/\.\d+/, '')
@@ -50,7 +50,7 @@ export function Compare({ options, now, facts, rules, currency, years, onYears, 
   return <div className="compare">
     <div className="options">{options.map((o, i) => { const c = o.calc; return <article key={o.id} className={`option ${o.id === chosenId ? 'chosen' : ''}`}>
       <header><Letter i={i} /><div><h3>{tx(c.title)}</h3>{o.about && <p>{tx(o.about)}</p>}</div></header>
-      <p className="tags">{o.id === chosenId && <Badge tone="good">{t('هاد اختيارك', 'Your choice')}</Badge>}{o.id === recommendedId && <Badge tone="info">{t('نصيحة المستشار', 'Adviser’s pick')}</Badge>}{o.id === lightest && <Badge tone="mute">{t('أقل دفعة شهرية', 'Lowest monthly')}</Badge>}{o.id === cheapest && <Badge tone="mute">{t(`أقل كلفة لـ ${years} سنة`, `Lowest cost over ${years}y`)}</Badge>}</p>
+      <p className="tags">{o.id === chosenId && <Badge tone="good">{t('هاد اختيارك', 'Your choice')}</Badge>}{o.id === recommendedId && <Badge tone="info">{t('نصيحة المستشار', 'Adviser’s pick')}</Badge>}{o.id === lightest && <Badge tone="mute">{t('أقل دفعة شهرية', 'Lowest monthly')}</Badge>}{o.id === cheapest && <Badge tone="mute">{t(`أقل كلفة لـ ${yearsAr(years)}`, `Lowest cost over ${years}y`)}</Badge>}</p>
       <p className="monthly"><strong>{money(c.housing)}</strong><span>{t('بالشهر للسكن', 'a month for housing')}</span></p>
       <dl className="facts">
         <dt>{t('الفائدة', 'Rate')}</dt><dd>{rateText(c.ratePct)}</dd>
@@ -69,8 +69,8 @@ export function Compare({ options, now, facts, rules, currency, years, onYears, 
       <section className="panel"><h2>{t('وين بيروح الدفع كل شهر', 'Where the monthly payment goes')}</h2>
         <Stack label={t('الدفع الشهري لكل خيار', 'Monthly payment by option')} parts={MONTHLY} money={money} rows={[...nowRow(now ? split(now.monthly) as unknown as StackRow['values'] : {}, now?.total ?? 0), ...options.map((o, i) => row(o, i, split(o.calc.monthly) as unknown as StackRow['values'], o.calc.total))]} /></section>
       <section className="panel horizon"><h2>{t('قديش ناوي تضل بالبيت؟', 'How long will you stay?')}</h2>
-        <label className="years"><input type="range" min={1} max={30} value={years} aria-label={t('عدد السنين', 'Years')} onChange={e => onYears(Number(e.target.value))} /><strong>{t(`${years} سنة`, `${years} ${years === 1 ? 'year' : 'years'}`)}</strong></label>
-        <h3>{t(`كلفة الاقتراض خلال ${years} سنة`, `Cost of borrowing over ${years} ${years === 1 ? 'year' : 'years'}`)}</h3><p className="muted">{t('فوائد ورسوم وتأمين. الجزء اللي بيسدد أصل القرض مو كلفة، لأنه بيصير حصتك بالبيت.', 'Interest, fees and insurance. The part that repays the loan is not a cost: it becomes your share of the home.')}</p>
+        <label className="years"><input type="range" min={1} max={30} value={years} aria-label={t('عدد السنين', 'Years')} onChange={e => onYears(Number(e.target.value))} /><strong>{t(yearsAr(years), `${years} ${years === 1 ? 'year' : 'years'}`)}</strong></label>
+        <h3>{t(`كلفة الاقتراض خلال ${yearsAr(years)}`, `Cost of borrowing over ${years} ${years === 1 ? 'year' : 'years'}`)}</h3><p className="muted">{t('فوائد ورسوم وتأمين. الجزء اللي بيسدد أصل القرض مو كلفة، لأنه بيصير حصتك بالبيت.', 'Interest, fees and insurance. The part that repays the loan is not a cost: it becomes your share of the home.')}</p>
         <Stack label={t('كلفة كل خيار', 'Cost by option')} parts={COSTS} money={money} rows={[...nowRow(nowCost ?? {}, nowCost ? nowCost.interest + nowCost.debts : 0), ...options.map((o, i) => { const c = cost(o); return row(o, i, c, c.total, `${t('الباقي من القرض', 'Still owed')}: ${money(yearAt(o.calc.years, years).balance)}`) })]} /></section>
       <section className="panel"><h2>{t('كيف بينزل الباقي عليك', 'How what you owe goes down')}</h2>
         <Lines label={t('رصيد القرض عبر السنين', 'Loan balance over the years')} year={years} onYear={y => onYears(Math.min(30, y))} money={money} short={n => compact(n, currency)}
@@ -90,7 +90,7 @@ function RentOrOwn({ options, facts, rules, currency, years, onYears }: { option
   const turn = line.findIndex(r => r.own < r.rent) + 1
   const at = line[Math.min(years, line.length) - 1]
   return <section className="panel"><h2>{t('أجار ولا تملّك؟', 'Rent or own?')}</h2>
-    <p>{turn ? t(`مع «${tx(c.title)}» التملّك بيصير أوفر من الأجار من السنة ${turn}.`, `With “${tx(c.title)}”, owning becomes cheaper than renting from year ${turn}.`) : t('بهالأرقام الأجار بيضل أوفر طول المدة.', 'With these numbers renting stays cheaper throughout.')} {t(`بعد ${years} سنة حصتك بالبيت تقريباً ${money(at.equity)}.`, `After ${years} ${years === 1 ? 'year' : 'years'} your share of the home is about ${money(at.equity)}.`)}</p>
+    <p>{turn ? t(`مع «\u2068${tx(c.title)}\u2069» التملّك بيصير أوفر من الأجار من السنة ${turn}.`, `With “\u2068${tx(c.title)}\u2069”, owning becomes cheaper than renting from year ${turn}.`) : t('بهالأرقام الأجار بيضل أوفر طول المدة.', 'With these numbers renting stays cheaper throughout.')} {t(`بعد ${yearsAr(years)} حصتك بالبيت تقريباً ${money(at.equity)}.`, `After ${years} ${years === 1 ? 'year' : 'years'} your share of the home is about ${money(at.equity)}.`)}</p>
     <Lines label={t('الكلفة الصافية للأجار والتملّك', 'Net cost of renting and owning')} year={years} onYear={onYears} money={money} short={n => compact(n, currency)}
       series={[{ id: 'own', name: t('تملّك', 'Owning'), className: 'opt1', values: [c.cashToClose, ...line.map(r => r.own)] }, { id: 'rent', name: t('أجار', 'Renting'), className: 'opt2', values: [0, ...line.map(r => r.rent)] }]} />
     <p className="muted">{t(`كلفة صافية بعد طرح حصتك بالبيت. افترضنا سعر البيت بيزيد ${rules.growthPct}% بالسنة والأجار ${rules.rentGrowthPct}%، والمستأجر بيستثمر دفعته الأولى بعائد ${rules.savingsPct}%.`, `Net of your share of the home. Assumes the home gains ${rules.growthPct}% a year, rent rises ${rules.rentGrowthPct}%, and a renter earns ${rules.savingsPct}% on the money not spent on buying.`)}</p></section>
@@ -111,6 +111,6 @@ export function Details({ options, currency, years }: { options: Option[]; curre
     {names.map(f => line(`${tx(f.name)} (${tx(FEE_GROUP[f.group])})`, o => { const x = o.calc.fees.find(y => y.name.en === f.name.en && y.name.ar === f.name.ar); return x ? money(x.amount) : '–' }))}
     {options.some(o => o.calc.subsidy) && line(t('كلفة تخفيض أول السنين', 'Cost of the first-years reduction'), o => o.calc.subsidy ? `${money(o.calc.subsidy)} ${o.borrowerPaysSubsidy ? t('عليك', '(you)') : t('على البائع', '(seller)')}` : '–')}
     {options.some(o => o.calc.financed) && line(t('رسوم انضافت للقرض', 'Fees added to the loan'), o => money(o.calc.financed))}{line(t('المطلوب يوم التوقيع', 'Needed at closing'), o => money(o.calc.cashToClose), true)}
-    {line(t(`فوائد ${years} سنة`, `Interest over ${years}y`), o => money(cost(o).interest))}{line(t(`كلفة الاقتراض ${years} سنة`, `Cost of borrowing over ${years}y`), o => money(cost(o).total), true)}{line(t('كل فوائد القرض لآخره', 'Interest until paid off'), o => money(o.calc.years.at(-1)!.interest))}
+    {line(t(`فوائد ${yearsAr(years)}`, `Interest over ${years}y`), o => money(cost(o).interest))}{line(t(`كلفة الاقتراض ${yearsAr(years)}`, `Cost of borrowing over ${years}y`), o => money(cost(o).total), true)}{line(t('كل فوائد القرض لآخره', 'Interest until paid off'), o => money(o.calc.years.at(-1)!.interest))}
   </tbody></table></div>
 }

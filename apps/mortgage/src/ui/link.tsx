@@ -1,3 +1,4 @@
+import { yearsAr } from './charts'
 import type { Out } from '@sys/core'
 import { Area, Badge, Button, Check, Loaded, MoneyField, NumField, TextField, useAction, useApp, useLoad } from '@sys/ui'
 import { useEffect, useState } from 'react'
@@ -38,9 +39,9 @@ function Body({ d, token, reload }: { d: View; token: string; reload(): Promise<
     <section className="planhero"><div><h1>{t(`خياراتك للبيت يا ${d.customer}`, `Your home loan options, ${d.customer}`)}</h1>
       <p>{[d.facts.property, d.facts.price > 0 && money(d.facts.price), d.number + (d.n > 1 ? ` / ${d.n}` : '')].filter(Boolean).join(' · ')}</p>
       <p>{open ? `${t('الأرقام محسوبة لغاية', 'Figures hold until')} ${date(d.validUntil)}` : { approved: t('اخترت قرضك، وتحت بتشوف وين صار ملفك.', 'You chose your loan. Your file’s progress is below.'), declined: t('خبّرتنا إنه ما ناسبك.', 'You told us this did not suit you.'), expired: t('خلصت مدة هالأرقام، اطلب نسخة محدّثة.', 'These figures have expired. Ask us for an update.') }[d.state as 'approved'] ?? ''}</p>
-      {d.message && <blockquote><p>{d.message}</p>{d.officer && <footer>{d.officer}، {tx(d.company)}</footer>}</blockquote>}
+      {d.message && <blockquote><p>{d.message}</p>{d.officer && <footer>{d.officer} · {tx(d.company)}</footer>}</blockquote>}
       {d.video && <a className="btn plain" href={d.video} target="_blank" rel="noreferrer">{t('شوف فيديو الشرح', 'Watch the explanation')}</a>}</div>
-      <figure><House share={owned} label={t(`${Math.round(owned * 100)}% من البيت إلك`, `${Math.round(owned * 100)}% of the home is yours`)} /><figcaption>{t(`مع «${tx(focus.calc.title)}» بيصير ${Math.round(owned * 100)}% من البيت إلك بعد ${years} سنة`, `With “${tx(focus.calc.title)}”, ${Math.round(owned * 100)}% of the home is yours after ${years} ${years === 1 ? 'year' : 'years'}`)}</figcaption></figure></section>
+      <figure><House share={owned} label={t(`${Math.round(owned * 100)}% من البيت إلك`, `${Math.round(owned * 100)}% of the home is yours`)} /><figcaption>{t(`مع «\u2068${tx(focus.calc.title)}\u2069» بيصير ${Math.round(owned * 100)}% من البيت إلك بعد ${yearsAr(years)}`, `With “\u2068${tx(focus.calc.title)}\u2069”, ${Math.round(owned * 100)}% of the home is yours after ${years} ${years === 1 ? 'year' : 'years'}`)}</figcaption></figure></section>
     <main className="planbody">
       {d.file && <section className="panel"><h2>{t('وين صار ملفك', 'Your loan file')} <Badge tone="good">{d.file.number}</Badge></h2><ol className="steps">{FILE_STAGES.map((s, i) => <li key={s} className={i < at ? 'done' : i === at ? 'here' : ''}><span>{tx(FILE[s])}</span></li>)}</ol>
         {d.file.stage === 'funded' ? <p>{t('انصرف القرض. مبروك البيت!', 'The loan is funded. Congratulations on your home!')}</p> : <><p>{t('التوقيع المتوقع', 'Expected closing')} {date(d.file.closing)}</p><ul className="docs">{d.file.docs.map((x, i) => <li key={i}><span>{tx(x.name)}</span><Badge tone={DOC[x.state][1]}>{tx(DOC[x.state][0])}</Badge>{x.note && <small>{x.note}</small>}</li>)}</ul><p className="muted">{t('سلّم الأوراق للمستشار مباشرة. الرفع من هون لسا مو موصول.', 'Give documents to your adviser directly. Uploading here is not connected yet.')}</p></>}</section>}

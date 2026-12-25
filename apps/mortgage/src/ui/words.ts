@@ -13,7 +13,7 @@ export const FILE: Record<FileStage, Text> = {
 }
 export const DOC: Record<FileDoc['state'], [Text, Tone]> = { needed: [T('مطلوبة', 'Needed'), 'mute'], received: [T('وصلت', 'Received'), 'info'], accepted: [T('مقبولة', 'Accepted'), 'good'], fix: [T('بدها تصحيح', 'Needs a fix'), 'bad'] }
 export const FEE_GROUP: Record<FeeGroup, Text> = { lender: T('رسوم الممول', 'Lender fees'), services: T('خدمات', 'Services'), government: T('رسوم حكومية', 'Government fees'), prepaid: T('مدفوع مقدّماً', 'Paid in advance') }
-export const FEE_KIND: Record<FeeItem['kind'], Text> = { amount: T('مبلغ ثابت', 'Fixed amount'), pctLoan: T('% من القرض', '% of the loan'), pctPrice: T('% من سعر العقار', '% of the price'), monthsTax: T('أشهر من ضريبة العقار', 'Months of property tax'), monthsInsurance: T('أشهر من تأمين البيت', 'Months of home insurance') }
+export const FEE_KIND: Record<FeeItem['kind'], Text> = { amount: T('مبلغ ثابت', 'Fixed amount'), pctLoan: T('% من القرض', '% of the loan'), pctPrice: T('% من سعر العقار', '% of the price'), monthsTax: T('أشهر من ضريبة العقار', 'months of property tax'), monthsInsurance: T('أشهر من تأمين البيت', 'months of home insurance') }
 export const BUYDOWN: Record<string, Text> = { none: T('بلا', 'None'), '1-0': T('سنة وحدة: 1% أقل', 'One year, 1% lower'), '2-1': T('سنتين: 2% وبعدها 1%', 'Two years, 2% then 1%'), '3-2-1': T('3 سنين: 3% ثم 2% ثم 1%', 'Three years, 3%, 2%, 1%') }
 
 export const MONTHLY: Part[] = [

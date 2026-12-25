@@ -1,3 +1,4 @@
+import { yearsAr } from './charts'
 import type { Out } from '@sys/core'
 import { Booking, Button, Loaded, MoneyField, NumField, useApp, useLoad } from '@sys/ui'
 import { useEffect, useMemo, useState } from 'react'
@@ -64,10 +65,10 @@ function Front({ slug, shop, offer }: { slug: string; shop: Shop; offer: Offer }
         {shown && <div className="answer" aria-live="polite">
           <div><p>{afford ? t('بتقدر توصل لبيت سعره', 'You could reach a home of') : t('قسطك التقريبي بالشهر', 'Your estimated monthly payment')}</p><strong className="huge">{afford ? money(price) : usable ? money(c.housing) : '–'}</strong>
             {c && !usable && c.problems.map((p, i) => <p key={i}>{tx(p)}</p>)}
-            {usable && <p>{afford && `${t('بقسط', 'paying')} ${money(c.housing)} ${t('بالشهر', 'a month')} · `}{tx(c.title)}، {rateText(c.ratePct)}</p>}
+            {usable && <p>{afford && `${t('بقسط', 'paying')} ${money(c.housing)} ${t('بالشهر', 'a month')} · `}{tx(c.title)} · {rateText(c.ratePct)}</p>}
             {usable && c.savingMonthly !== null && !afford && <p className="save">{c.savingMonthly > 0 ? `${t('بتوفّر', 'You save')} ${money(c.savingMonthly)} ${t('بالشهر عن قرضك الحالي', 'a month compared with today')}${c.breakEven ? ` · ${t('وبتسترد الرسوم بعد', 'fees earned back in')} ${span(c.breakEven)}` : ''}` : t('بهالأرقام قرضك الحالي أوفر بالشهر.', 'With these numbers your current loan costs less a month.')}</p>}
             {afford && limit.data?.price === 0 && <p>{t('الأقساط الحالية ما بتترك مجال، احكي معنا لنرتبها.', 'Current payments leave no room yet. Talk to us about reordering them.')}</p>}</div>
-          {usable && <div className="own"><House share={share} label={t(`${Math.round(share * 100)}% من البيت إلك`, `${Math.round(share * 100)}% of the home is yours`)} /><label><span>{t(`بعد ${year} سنة بيصير ${Math.round(share * 100)}% من البيت إلك`, `After ${year} ${year === 1 ? 'year' : 'years'}, ${Math.round(share * 100)}% of the home is yours`)}</span><input type="range" min={1} max={30} value={year} aria-label={t('عدد السنين', 'Years')} onChange={e => setYear(Number(e.target.value))} /></label></div>}
+          {usable && <div className="own"><House share={share} label={t(`${Math.round(share * 100)}% من البيت إلك`, `${Math.round(share * 100)}% of the home is yours`)} /><label><span>{t(`بعد ${yearsAr(year)} بيصير ${Math.round(share * 100)}% من البيت إلك`, `After ${year} ${year === 1 ? 'year' : 'years'}, ${Math.round(share * 100)}% of the home is yours`)}</span><input type="range" min={1} max={30} value={year} aria-label={t('عدد السنين', 'Years')} onChange={e => setYear(Number(e.target.value))} /></label></div>}
         </div>}</section>
       {options.length > 0 && <section className="band"><h2>{t('نفس الأرقام على كل قروضنا', 'The same numbers on every loan we offer')}</h2><p className="muted">{t('علّم اللي عجبوك وابعتهم للمستشار مع طلبك.', 'Mark the ones you like and send them to an adviser with your request.')}</p>
         <div className="offers">{options.map(o => { const p = offer.products.find(x => x.id === o.productId)!, k = o.calc, ok = !k.problems.length; return <article key={o.productId} className={o.productId === main?.productId ? 'on' : ''}><h3>{tx(p.name)}</h3><p>{tx(p.about)}</p><p className="monthly"><strong>{ok ? money(k.housing) : '–'}</strong><span>{t('بالشهر', 'a month')}</span></p>

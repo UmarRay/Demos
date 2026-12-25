@@ -11,6 +11,7 @@ Needs Node 22.13 or newer.
 ```bash
 npm install
 npm run curtains        # builds, then http://localhost:4100 with sample data
+npm run mortgage        # home loans; use PORT=4101 to run it beside another system
 ```
 
 | Command | What it does |
@@ -38,9 +39,11 @@ Never set `DEMO=1` on a system with real customers: it lets anyone enter the sam
 | `packages/ui` | The screens every system shares: staff app, administration, customer quote page, print pages, design |
 | `packages/server` | HTTP server, SQLite storage, sessions, rate limits |
 | `apps/curtains` | Only what is special to curtains: pricing engine, catalog, price sheet import, public site |
+| `apps/mortgage` | Only what is special to home loans (**Miftah**, working name): loan calculations, plans with side-by-side options, loan files, rate sheet, public calculator |
 
 ## Not connected yet
 
 - Online payment: the demo has a marked stand-in and never asks for a card.
 - Sending email or SMS: staff copy the customer link or open WhatsApp with the message ready.
 - Reading prices from photos: the photo is shown beside an empty table to fill in. Excel (xlsx), CSV and text PDFs are read automatically.
+- Home loans: rates, fees and terms are invented and marked as demo figures on screen. Document upload, video recording, an AI assistant and lender rate feeds are not connected.

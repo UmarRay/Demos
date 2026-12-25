@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { MortgageMethods } from '../system'
 import { newChoice } from '../system/engine'
 import type { Catalog } from '../system/methods'
-import type { Baseline, Choice, Facts, PlanVersion, Scenario } from '../system/model'
+import type { Baseline, Choice, Facts, PlanVersion, Rules, Scenario } from '../system/model'
 import { Compare, DemoMark, Letter, rateText, useLending, useMethods, whole } from './shared'
 import { BUYDOWN, GOAL, PLAN } from './words'
 
 interface Work { facts: Facts; choices: Choice[]; recommendedId: string; stayYears: number; message: string; video: string }
 const workOf = (v: PlanVersion): Work => ({ facts: v.facts, choices: v.scenarios.map(s => s.choice), recommendedId: v.recommendedId, stayYears: v.stayYears, message: v.message, video: v.video })
 
-function FactsForm({ value: f, onChange }: { value: Facts; onChange(f: Facts): void }) {
+function FactsForm({ value: f, rules, onChange }: { value: Facts; rules: Rules; onChange(f: Facts): void }) {
   const { t } = useApp()
   const up = (p: Partial<Facts>) => onChange({ ...f, ...p })
   const cur = f.current
@@ -19,7 +19,9 @@ function FactsForm({ value: f, onChange }: { value: Facts; onChange(f: Facts): v
     <div className="grid2"><MoneyField label={f.goal === 'purchase' ? t('سعر العقار', 'Property price') : t('قيمة البيت اليوم', 'Home value today')} value={f.price} onChange={price => up({ price })} /><MoneyField label={t('الدخل الشهري قبل الضريبة', 'Monthly income before tax')} value={f.income} onChange={income => up({ income })} />
       <TextField label={t('العقار', 'Property')} value={f.property} onChange={property => up({ property })} maxLength={200} />{f.goal === 'purchase' && <MoneyField label={t('الأجار الحالي بالشهر', 'Current monthly rent')} hint={t('لمقارنة الأجار بالتملّك. اتركه صفر لتخفيها.', 'For rent or own. Leave at zero to hide it.')} value={f.rent} onChange={rent => up({ rent })} />}</div>
     {cur && <><h3 className="sub">{t('القرض الحالي', 'Current loan')}</h3><div className="grid3"><MoneyField label={t('الرصيد الباقي', 'Balance')} value={cur.balance} onChange={balance => up({ current: { ...cur, balance } })} /><NumField label={t('الفائدة', 'Rate')} suffix="%" value={cur.ratePct} onChange={ratePct => up({ current: { ...cur, ratePct } })} /><MoneyField label={t('القسط الشهري', 'Monthly payment')} value={cur.payment} onChange={payment => up({ current: { ...cur, payment } })} /></div></>}
-    <h3 className="sub">{t('مصاريف البيت', 'Home costs')}</h3><div className="grid3"><MoneyField label={t('ضريبة العقار بالسنة', 'Property tax a year')} value={f.taxYear} onChange={taxYear => up({ taxYear })} /><MoneyField label={t('تأمين البيت بالسنة', 'Home insurance a year')} value={f.insuranceYear} onChange={insuranceYear => up({ insuranceYear })} /><MoneyField label={t('خدمات البناية بالشهر', 'Building fees a month')} value={f.hoaMonth} onChange={hoaMonth => up({ hoaMonth })} /></div>
+    <h3 className="sub">{t('مصاريف البيت', 'Home costs')}</h3>
+    {f.price > 0 && !f.taxYear && !f.insuranceYear && <p className="muted">{t('لسا ما انحسبت ضريبة ولا تأمين.', 'No tax or insurance is counted yet.')} <Button kind="quiet" onClick={() => up({ taxYear: Math.round(f.price * rules.propertyTaxPct / 100), insuranceYear: Math.round(f.price * rules.homeInsurancePct / 100) })}>{t('قدّرهم من قواعد الشركة', 'Estimate them from company rules')}</Button></p>}
+    <div className="grid3"><MoneyField label={t('ضريبة العقار بالسنة', 'Property tax a year')} value={f.taxYear} onChange={taxYear => up({ taxYear })} /><MoneyField label={t('تأمين البيت بالسنة', 'Home insurance a year')} value={f.insuranceYear} onChange={insuranceYear => up({ insuranceYear })} /><MoneyField label={t('خدمات البناية بالشهر', 'Building fees a month')} value={f.hoaMonth} onChange={hoaMonth => up({ hoaMonth })} /></div>
     <h3 className="sub">{t('ديون تانية', 'Other debts')}</h3>
     {f.debts.map(d => { const set = (p: Partial<typeof d>) => up({ debts: f.debts.map(x => (x.id === d.id ? { ...x, ...p } : x)) }); return <div key={d.id} className="debt"><TextField label={t('الدين', 'Debt')} value={d.name} onChange={name => set({ name })} maxLength={60} required /><MoneyField label={t('الرصيد', 'Balance')} value={d.balance} onChange={balance => set({ balance })} /><NumField label={t('الفائدة', 'Rate')} suffix="%" value={d.ratePct} onChange={ratePct => set({ ratePct })} /><MoneyField label={t('بالشهر', 'Monthly')} value={d.payment} onChange={payment => set({ payment })} />
       <button type="button" className="iconbtn" aria-label={t(`احذف ${d.name}`, `Remove ${d.name}`)} onClick={() => up({ debts: f.debts.filter(x => x.id !== d.id) })}><Icon name="close" /></button></div> })}
@@ -126,7 +128,7 @@ function Editor({ data, cat, reload }: { data: Data; cat: Catalog; reload(): Pro
       <div className="row">{installed && customer.phone && <a className="btn plain small" target="_blank" rel="noreferrer" href={waLink(customer.phone, text)}>{t('ابعتها واتساب', 'Send on WhatsApp')}</a>}{state !== 'expired' && <Button small onClick={() => setAgree({ by: customer.name, scenarioId: last.recommendedId || last.scenarios[0].choice.id })}>{t('الزبون اختار شفهي', 'Chosen in person')}</Button>}</div></div>}
     {last.status === 'declined' && <div className="notice"><p>{t('سبب الرفض:', 'Reason:')} {last.reason || t('ما ذكر سبب', 'none given')}</p></div>}
     <DemoMark wide />
-    {!locked && !old && <section className="panel"><button type="button" className="fold" aria-expanded={factsOpen} onClick={() => setFactsOpen(!factsOpen)}><h2>{t('وضع الزبون والعقار', 'Customer and property')}</h2><span>{facts.price > 0 && whole(facts.price, cur)}{facts.income > 0 && ` · ${t('دخل', 'income')} ${whole(facts.income, cur)}`}</span></button>{factsOpen && <FactsForm value={work.facts} onChange={facts => up({ facts })} />}</section>}
+    {!locked && !old && <section className="panel"><button type="button" className="fold" aria-expanded={factsOpen} onClick={() => setFactsOpen(!factsOpen)}><h2>{t('وضع الزبون والعقار', 'Customer and property')}</h2><span>{facts.price > 0 && whole(facts.price, cur)}{facts.income > 0 && ` · ${t('دخل', 'income')} ${whole(facts.income, cur)}`}</span></button>{factsOpen && <FactsForm rules={cat.lending.rules} value={work.facts} onChange={facts => up({ facts })} />}</section>}
     {live.error !== undefined && !old && <p className="notice">{say(live.error)}</p>}
     {view.scenarios.length ? <Compare options={view.scenarios.map(s => ({ id: s.choice.id, calc: s.calc, borrowerPaysSubsidy: s.choice.buydownBy === 'borrower' }))} now={view.now} facts={facts} rules={old ? old.rules : last.rules} currency={cur} years={old ? old.stayYears : work.stayYears} onYears={stayYears => !old && up({ stayYears })} recommendedId={old ? old.recommendedId : work.recommendedId} chosenId={last.chosenId}
       footer={o => { const c = work.choices.find(x => x.id === o.id), s = view.scenarios.find(x => x.choice.id === o.id)!; return <>

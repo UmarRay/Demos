@@ -2,6 +2,11 @@ import type { Text } from '@sys/core'
 import { useApp } from '@sys/ui'
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
+/** Arabic counts: one and two are a word of their own, 3 to 10 take the plural, above that the singular again. */
+const counted = (n: number, one: string, two: string, few: string) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${one}`
+export const yearsAr = (n: number) => counted(n, 'سنة', 'سنتين', 'سنين')
+export const monthsAr = (n: number) => counted(n, 'شهر', 'شهرين', 'شهور')
+
 export interface Part { key: string; label: Text; /** 1 to 6: the --part colours in style.css. */ color: number }
 export interface StackRow { id: string; label: ReactNode; name: string; values: Record<string, number>; total: number; extra?: ReactNode }
 
@@ -48,9 +53,9 @@ export function Lines({ series, year, onYear, money, short, label }: { series: S
   const at = Math.min(hover ?? year, last)
   const find = (e: PointerEvent) => { const b = box.current!.getBoundingClientRect(), p = rtl ? b.right - e.clientX : e.clientX - b.left; return Math.min(last, Math.max(0, Math.round(((p - PAD.axis) / (w - PAD.axis - PAD.end)) * last))) }
   return <div className="lines">
-    <p className="readout"><b>{at === 0 ? t('أول يوم', 'Day one') : t(`بعد ${at} سنة`, `After ${at} ${at === 1 ? 'year' : 'years'}`)}</b>{series.map(s => <span key={s.id}><i className={`key ${s.className} ${s.dashed ? 'dashed' : ''}`} />{s.name} <strong>{money(s.values[Math.min(at, s.values.length - 1)])}</strong></span>)}</p>
+    <p className="readout"><b>{at === 0 ? t('أول يوم', 'Day one') : t(`بعد ${yearsAr(at)}`, `After ${at} ${at === 1 ? 'year' : 'years'}`)}</b>{series.map(s => <span key={s.id}><i className={`key ${s.className} ${s.dashed ? 'dashed' : ''}`} />{s.name} <strong>{money(s.values[Math.min(at, s.values.length - 1)])}</strong></span>)}</p>
     <div ref={box}><svg width={w} height={H} role="img" aria-label={label} onPointerMove={e => setHover(find(e))} onPointerLeave={() => setHover(null)} onClick={e => { const v = find(e as unknown as PointerEvent); if (v > 0) onYear?.(v) }}>
-      {ticks.map(v => <g key={v}><line className={v === 0 ? 'zero' : 'gridline'} x1={PAD.axis - 6} x2={w - (PAD.axis - 6)} transform={rtl ? `translate(${-(PAD.axis - 6 - PAD.end)} 0)` : `translate(${PAD.axis - 6 - PAD.end} 0)`} y1={y(v)} y2={y(v)} />
+      {ticks.map(v => <g key={v}><line className={v === 0 ? 'zero' : 'gridline'} x1={x(0)} x2={x(last)} y1={y(v)} y2={y(v)} />
         <text x={rtl ? w - PAD.axis + 14 : PAD.axis - 14} y={y(v) + 4} direction="ltr" textAnchor={rtl ? 'start' : 'end'}>{short(v)}</text></g>)}
       {Array.from({ length: Math.floor(last / every) + 1 }, (_, i) => i * every).map(v => <text key={v} x={x(v)} y={H - 8} direction="ltr" textAnchor="middle">{v}</text>)}
       <line className="cross" x1={x(at)} x2={x(at)} y1={PAD.top} y2={H - PAD.bottom} />

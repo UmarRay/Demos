@@ -36,3 +36,7 @@ polyline.opt1 { stroke: var(--opt1) } polyline.opt2 { stroke: var(--opt2) } poly
 @media (max-width: 900px) { .calc { grid-template-columns: minmax(0, 1fr) } .ask, .answer { padding-inline: max(5vw, 16px) } }
 @media (max-width: 640px) { .planhero { grid-template-columns: minmax(0, 1fr); gap: 20px } .planhero figure { max-width: 200px; margin-inline: auto } .own { grid-template-columns: 120px minmax(0, 1fr); gap: 16px } .debt { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding-top: 8px } .docrow { grid-template-columns: minmax(0, 1fr) } .loaneditor aside { display: block } .details :is(th, td) { min-width: 96px; padding: 7px 5px; font-size: 14px } }
 @media print { .paper .details { font-size: 12px } .paper .details .strong > * { background: none } }
+.start h1 { margin-bottom: .22em }
+textarea { unicode-bidi: plaintext }
+.split + .panel { margin-top: 16px }
+.board a .badge { width: fit-content }
