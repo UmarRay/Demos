@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MemoryStore, computeTotals, currencyDigits, formatMoney, toMinor, type PricedLine } from '../src/index'
+import { MemoryStore, computeTotals, currencyDigits, formatMoney, publicLines, toMinor, type PricedLine } from '../src/index'
 
 const l = (id: string, unitPrice: number, qty = 1, status: PricedLine['status'] = 'included', unitCost = 0): PricedLine => ({ id, unitPrice, qty, status, unitCost })
 const none = { kind: 'pct', value: 0 } as const
@@ -25,4 +25,10 @@ it('rolls back a failed group of writes', () => {
   const s = new MemoryStore()
   expect(() => s.atomic(() => { s.put('x', { id: '1', companyId: 'c' }); throw new Error('no') })).toThrow()
   expect(s.get('x', '1')).toBeUndefined()
+})
+it('keeps a typed cost out of what customers read', () => {
+  const calc = { title: { ar: '', en: 'x' }, unitPrice: 10, unitCost: 4, breakdown: [], specs: [], problems: [], materials: [] }
+  const line = { id: 'a', room: '', qty: 1, status: 'included' as const, note: '', input: { type: 'custom', price: 10, cost: 4 }, calc }
+  expect(publicLines([line])[0].input).toEqual({ type: 'custom', price: 10 })
+  expect(publicLines([line], i => ({ type: i.type }))[0].input).toEqual({ type: 'custom' })
 })

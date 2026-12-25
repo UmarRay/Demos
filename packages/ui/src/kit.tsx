@@ -1,6 +1,6 @@
 import {
   can, currencyDigits, formatMoney, fromMinor, fromMm, toMinor, toMm, tx,
-  type Client, type CoreMethods, type Lang, type Out, type Permission, type Text, type Unit,
+  type Client, type CoreMethods, type Lang, type Line, type Order, type Out, type Permission, type Quote, type Text, type Unit,
 } from '@sys/core'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react'
 
@@ -13,11 +13,38 @@ export interface SystemUi {
   tagline: Text
   LineEditor: ComponentType<{ value: unknown; onChange(input: unknown): void }>
   LinePicture: ComponentType<{ input: unknown; slug?: string }>
-  newInput(call: RawCall): Promise<unknown>
-  /** Extra screens in the staff app, shown to people with the permission. */
-  pages: { id: string; label: Text; icon: IconName; need: Permission; Page: ComponentType }[]
+  /** The input a new line opens with. from: the quote it is added to, so it can start like the lines before it. */
+  newInput(call: RawCall, from?: { customerId: string; lines: Line[] }): Promise<unknown>
+  /** A larger drawing of one line, such as a floor plan with sizes. Staff see it on paper, customers on their quote page. */
+  LineDrawing?: ComponentType<{ input: unknown; slug?: string; on: 'customer' | 'quote' | 'factory' }>
+  /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
+  words?: Record<string, Text>
+  /** Extra screens in the staff app, shown to people with the permission, or with any one of several. */
+  pages: { id: string; label: Text; icon: IconName; need: Permission | Permission[]; Page: ComponentType }[]
+  /** Extra units, activity log actions and customer sources. */
+  labels?: { units?: Record<string, Text>; actions?: Record<string, Text>; sources?: Record<string, Text> }
+  /** The system's own block on shared pages. An order panel takes the place of the supplier orders section. */
+  panels?: {
+    quote?: ComponentType<{ quote: Quote; editable: boolean; onChanged(): void }>
+    order?: ComponentType<{ order: Order; onChanged(): void }>
+    customer?: ComponentType<{ token: string; onChanged(): void }>
+  }
+  /** Messages for error codes that only this system raises. */
+  errors?: Record<string, Text>
+  /** Adds a button to the order page that opens one of the system's own pages, as #app-<page>-<order id>. */
+  orderLink?: { page: string; label: Text }
   Site: ComponentType<{ slug: string }>
+  /** Standard staff screens this system replaces with its own, or leaves out with null. */
+  screens?: Partial<Record<ScreenId, { label?: Text; icon?: IconName; Page: ComponentType<{ id: string }> } | null>>
+  /** Replaces the page behind the link a customer receives. */
+  CustomerLink?: ComponentType<{ token: string }>
+  /** Print pages by kind, for links like #print-kind-id. */
+  prints?: Record<string, ComponentType<{ id: string }>>
+  /** Extra doors on the demo's start page and in its top bar. */
+  demoLinks?: { label: Text; about: Text; hash: string }[]
 }
+/** Screens by their name in the address. 'customer', 'quote' and 'order' are the pages of one record. */
+export type ScreenId = 'today' | 'customers' | 'customer' | 'quotes' | 'quote' | 'calendar' | 'orders' | 'order' | 'suppliers' | 'reports' | 'team' | 'settings' | 'activity'
 interface AppState {
   ui: SystemUi; call: RawCall; lang: Lang; setLang(l: Lang): void; me: Me; refresh(): Promise<void>
   toast(text: string, bad?: boolean): void; resetDemo?: () => void
@@ -45,15 +72,17 @@ export function useApp() {
   const app = useContext(AppContext)
   const { lang, me } = app
   const settings = me.company?.settings
-  const t = (ar: string, en: string) => (lang === 'ar' ? ar : en)
+  const words = app.ui.words ?? {}
+  const own = (en: string) => (Object.hasOwn(words, en) ? words[en] : undefined)
+  const t = (ar: string, en: string) => tx(own(en) ?? { ar, en }, lang)
   const say = (e: unknown) => {
     const { code, detail } = e as { code?: string; detail?: string }
-    return tx(ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
+    return tx(app.ui.errors?.[code ?? ''] ?? ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
   }
   return {
-    ...app, t, say, settings, tx: (x?: Text) => tx(x, lang),
+    ...app, t, say, settings, tx: (x?: Text) => tx((x && own(x.en)) ?? x, lang),
     money: (n: number, currency = settings?.currency ?? 'USD') => formatMoney(n, currency),
-    has: (p: Permission) => !!me.user && can(me.user.role, p),
+    has: (p: Permission | Permission[]) => !!me.user && [p].flat().some(x => can(me.user!.role, x)),
     date: (iso?: string) => iso ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00` : iso)) : '',
   }
 }
@@ -105,8 +134,9 @@ const PATHS = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-5 4-7 8-7s8 2 8 7', settings: 'M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
   log: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18', more: 'M5 12h.010M12 12h.010M19 12h.010', check: 'M5 13l4 4L19 7',
 }
-export type IconName = keyof typeof PATHS
-export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
+/** A known name, or the path of a system's own icon on a 24 × 24 grid, which starts with a capital M. */
+export type IconName = keyof typeof PATHS | `M${string}`
+export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name as keyof typeof PATHS] ?? name} /></svg>
 
 export function Button({ kind = 'plain', small, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'main' | 'plain' | 'quiet' | 'danger'; small?: boolean }) {
   return <button type="button" {...p} className={`btn ${kind} ${small ? 'small' : ''} ${className}`} />
