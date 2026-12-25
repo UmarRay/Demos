@@ -26,13 +26,21 @@ export const withoutCosts = (c: Catalog): Catalog => ({
   ...c, classes: c.classes.map(x => ({ ...x, hours: { wrap: 0, ppf: 0, tint: 0 } })), films: c.films.map(f => ({ ...f, costPerM: 0 })),
   designs: c.designs.map(d => ({ ...d, cost: 0 })), extras: c.extras.map(x => ({ ...x, cost: 0 })), rules: { ...c.rules, hourCost: 0 },
 })
-/** What the public studio may read: only what is offered, no suppliers and, if the shop hides prices, no prices. */
+/**
+ * What the public studio may read: no suppliers and, if the shop hides prices, no prices.
+ * Anything not offered stays as a nameless, switched-off entry, so that a customer's earlier look keeps its colours.
+ */
 export function publicCatalog(c: Catalog, showPrices: boolean): Catalog {
   const o = withoutCosts(c)
   const n = (x: number) => (showPrices ? x : 0)
+  const none = { ar: '', en: '' }
   return {
-    ...o, films: o.films.filter(f => f.active && f.isPublic).map(f => ({ ...f, supplierId: '', factorPct: showPrices ? f.factorPct : 100 })), packages: o.packages.filter(p => p.active).map(p => ({ ...p, pricePct: showPrices ? p.pricePct : null })),
-    designs: o.designs.filter(d => d.active).map(d => ({ ...d, price: n(d.price) })), extras: o.extras.filter(x => x.active).map(x => ({ ...x, price: n(x.price) })),
+    ...o,
+    films: o.films.map(f => (f.active && f.isPublic ? { ...f, supplierId: '', factorPct: showPrices ? f.factorPct : 100 }
+      : { ...f, supplierId: '', factorPct: 100, name: none, about: none, active: false, colors: f.colors.map(k => ({ ...k, name: none, code: '' })) })),
+    packages: o.packages.map(p => (p.active ? { ...p, pricePct: showPrices ? p.pricePct : null } : { ...p, name: none, about: none, pricePct: null })),
+    designs: o.designs.map(d => (d.active ? { ...d, price: n(d.price) } : { ...d, name: none, price: 0 })),
+    extras: o.extras.filter(x => x.active).map(x => ({ ...x, price: n(x.price) })),
     classes: o.classes.map(k => ({ ...k, base: { wrap: n(k.base.wrap), ppf: n(k.base.ppf), tint: n(k.base.tint) } })),
   }
 }
