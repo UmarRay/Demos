@@ -82,6 +82,23 @@ describe('who can see and do what', () => {
     await fails(save('sales', 'q3', 1, [line('a')], { discount: { kind: 'pct', value: 11 } }), 'discount')
     await fails(save('sales', 'q3', 1, [line('a')], { discount: { kind: 'amount', value: 9000 } }), 'discount')
   })
+  it('hides the cost typed on a free line, and keeps it when a salesperson saves', async () => {
+    const free = { id: 'free', room: 'r', qty: 1, status: 'included', note: '', input: { type: 'custom', title: 'Ladder hire', price: 5000, cost: 3131 } }
+    await save('manager', 'q3', 1, [free])
+    const seen = (await call('sales', 'quotes.get', { id: 'q3' })).quote
+    expect(JSON.stringify(seen)).not.toContain('3131')
+    const { calc: _, ...mine } = seen.versions[0].lines[0]
+    await save('sales', 'q3', 1, [{ ...mine, input: { ...mine.input, price: 6000, cost: 1 } }, { ...free, id: 'new', input: { ...free.input, cost: 9 } }])
+    const [kept, added] = store.get<Quote>('quotes', 'q3')!.versions[0].lines
+    expect([kept.calc.unitPrice, kept.calc.unitCost, added.calc.unitCost]).toEqual([6000, 3131, 0])
+    const sent = await call('sales', 'quotes.send', { id: 'q3' })
+    expect(JSON.stringify(sent)).not.toContain('3131')
+    const pub = await call(undefined, 'site.quote', { token: sent.token })
+    expect(pub.lines[0].input).toEqual({ type: 'custom', title: 'Ladder hire', price: 6000 })
+    const { orderId } = await call('sales', 'quotes.approve', { id: 'q3', by: 'N', picked: [] })
+    expect(JSON.stringify(await call('sales', 'orders.get', { id: orderId }))).not.toContain('3131')
+    expect(JSON.stringify(await call('workshop', 'orders.get', { id: orderId }))).not.toMatch(/3131|6000/)
+  })
   it('gives the workshop sizes without money', async () => {
     const list = await call('workshop', 'orders.list')
     expect(list.length).toBe(6)
@@ -119,6 +136,22 @@ describe('public site', () => {
     await call('manager', 'customers.save', { ...lead, ownerId: 'sales1' })
     const mine = (await call('sales', 'quotes.list')).find((q: any) => q.customerId === lead.id)
     expect(mine.total).toBeGreaterThan(0)
+  })
+  it('takes no free line and no typed price from a visitor', async () => {
+    const ask = (input: unknown) => call(undefined, 'site.request', { slug: 'demo', name: 'Zed', phone: '+1 555 0199', email: '', address: '', note: '', visit: null, windows: [{ room: '', qty: 1, input }] })
+    const before = store.list('customers', 'demo').length
+    await fails(ask({ type: 'custom', title: 'Cheap', price: 1, cost: 0 }), 'invalid')
+    expect(store.list('customers', 'demo')).toHaveLength(before)
+    await ask({ ...line('a').input, price: 1 }) // an unknown field is dropped, not used
+    const q = store.list<Quote>('quotes', 'demo').at(-1)!
+    expect(q.versions[0].lines[0].calc.unitPrice).toBeGreaterThan(1000)
+  })
+  it('drops priced alternatives from the order', async () => {
+    const q = store.get<Quote>('quotes', 'q1')!
+    q.versions[0].lines[0].calc.specs.push({ label: { ar: '', en: 'Other' }, value: { ar: '', en: '$9' }, offer: true })
+    store.put('quotes', q)
+    const { orderId } = await call('manager', 'quotes.approve', { id: 'q1', by: 'N', picked: [] })
+    expect(store.get<any>('orders', orderId).lines.flatMap((l: any) => l.calc.specs).some((x: any) => x.offer)).toBe(false)
   })
   it('is closed on days off and hides prices when asked to', async () => {
     expect(await call(undefined, 'site.slots', { slug: 'demo', date: '2026-12-25' })).toEqual([])
