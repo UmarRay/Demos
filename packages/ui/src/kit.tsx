@@ -24,6 +24,8 @@ export interface SystemUi {
     order?: ComponentType<{ order: Order; onChanged(): void }>
     customer?: ComponentType<{ token: string; onChanged(): void }>
   }
+  /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
+  words?: Record<string, Text>
   Site: ComponentType<{ slug: string }>
 }
 interface AppState {
@@ -53,13 +55,15 @@ export function useApp() {
   const app = useContext(AppContext)
   const { lang, me } = app
   const settings = me.company?.settings
-  const t = (ar: string, en: string) => (lang === 'ar' ? ar : en)
+  const words = app.ui.words ?? {}
+  const own = (en: string) => (Object.hasOwn(words, en) ? words[en] : undefined)
+  const t = (ar: string, en: string) => tx(own(en) ?? { ar, en }, lang)
   const say = (e: unknown) => {
     const { code, detail } = e as { code?: string; detail?: string }
     return tx(ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
   }
   return {
-    ...app, t, say, settings, tx: (x?: Text) => tx(x, lang),
+    ...app, t, say, settings, tx: (x?: Text) => tx((x && own(x.en)) ?? x, lang),
     money: (n: number, currency = settings?.currency ?? 'USD') => formatMoney(n, currency),
     has: (p: Permission | Permission[]) => !!me.user && [p].flat().some(x => can(me.user!.role, x)),
     date: (iso?: string) => iso ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso.length === 10 ? `${iso}T12:00` : iso)) : '',

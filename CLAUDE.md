@@ -2,6 +2,7 @@
 
 - `packages/core` holds everything the ten systems share; `apps/<system>` holds only what is special to one. Before adding to an app, ask whether another system needs it too.
 - A new system implements `System` (`packages/core/src/api.ts`) and `SystemUi` (`packages/ui/src/kit.tsx`). Copy the shape of `apps/curtains`: `src/system` (engine, input schema, methods, seed) and `src/ui`.
+- The shared screens speak curtains by default. Give a system its own wording with `words` in its `SystemUi`, keyed by the shared English text, instead of editing the screens.
 - Our own code, design, names and text. Do not copy code, logos, images or wording from the products we studied.
 - Every screen works in Arabic (Levantine, right to left) and English. Use `t('عربي', 'English')` and logical CSS properties.
 
