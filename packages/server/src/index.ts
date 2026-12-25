@@ -107,7 +107,7 @@ export async function serve({ system, methods, webDir }: { system: System; metho
       // A JSON body cannot be sent by a plain cross-site form, which together with SameSite stops forged requests.
       if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) throw new AppError('invalid', 415)
       const ip = (process.env.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim()) || req.socket.remoteAddress || ''
-      if (!allow(`${ip} ${name}`, LIMITS[name] ?? 300)) throw new AppError('slow_down', 429)
+      if (!allow(`${ip} ${name}`, LIMITS[name] ?? (Object.hasOwn(methods, name) ? methods[name].limit : undefined) ?? 300)) throw new AppError('slow_down', 429)
       const token = /(?:^|;\s*)session=([0-9a-z]+)/.exec(req.headers.cookie ?? '')?.[1]
       const out = await call(name, await readBody(req), token)
       if (out.session !== undefined) res.setHeader('Set-Cookie', out.session ? cookie(out.session, 14 * 86400) : cookie('', 0))
