@@ -26,6 +26,10 @@ export interface SystemUi {
   }
   /** Replaces wording on the shared screens, keyed by the shared English text: { Room: { ar: 'السيارة', en: 'Car' } } */
   words?: Record<string, Text>
+  /** Messages for error codes that only this system raises. */
+  errors?: Record<string, Text>
+  /** Adds a button to the order page that opens one of the system's own pages, as #app-<page>-<order id>. */
+  orderLink?: { page: string; label: Text }
   Site: ComponentType<{ slug: string }>
 }
 interface AppState {
@@ -60,7 +64,7 @@ export function useApp() {
   const t = (ar: string, en: string) => tx(own(en) ?? { ar, en }, lang)
   const say = (e: unknown) => {
     const { code, detail } = e as { code?: string; detail?: string }
-    return tx(ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
+    return tx(app.ui.errors?.[code ?? ''] ?? ERRORS[code ?? ''] ?? NO_REPLY, lang) + (code === 'discount' ? ` ${detail}%` : '')
   }
   return {
     ...app, t, say, settings, tx: (x?: Text) => tx((x && own(x.en)) ?? x, lang),
