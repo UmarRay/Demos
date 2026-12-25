@@ -183,8 +183,10 @@ const Breakdown = ({ calc, currency }: { calc: Calc; currency: string }) => {
     <tbody>{calc.breakdown.map((r, i) => <tr key={i}><td>{tx(r.label)}</td><td>{r.qty} {tx(UNIT_OF[r.unit])}</td><td>{money(r.amount, currency)}</td>{has('costs') && <td>{money(r.cost, currency)}</td>}</tr>)}</tbody></table>
 }
 
-type Draft = Omit<Line, 'calc'>
-function LineModal({ line, currency, rooms, onSave, onClose }: { line: Draft; currency: string; rooms: string[]; onSave(l: Draft): Promise<unknown>; onClose(): void }) {
+/** A line as the browser edits it: the server adds the price. */
+export type LineDraft = Omit<Line, 'calc'>
+type Draft = LineDraft
+export function LineModal({ line, currency, rooms, onSave, onClose }: { line: Draft; currency: string; rooms: string[]; onSave(l: Draft): Promise<unknown>; onClose(): void }) {
   const { t, tx, ui, money, say } = useApp()
   const api = useApi()
   const [f, set] = useState(line)

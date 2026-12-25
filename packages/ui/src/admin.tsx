@@ -1,4 +1,4 @@
-import { ORDER_STAGES, addDays, dayOf, randomId, type OrderStage, type PublicUser, type Role, type Settings, type Supplier, type Text } from '@sys/core'
+import { ORDER_STAGES, addDays, dayOf, randomId, type CoreMethods, type OrderStage, type Out, type PublicUser, type Role, type Settings, type Supplier, type Text } from '@sys/core'
 import { useState } from 'react'
 import { Area, Badge, Button, Check, Empty, Icon, Loaded, Modal, MoneyField, NumField, Page, Pick, Rows, TextField, TextPair, go, linkTo, useAction, useApi, useApp, useLoad } from './kit'
 import { ACTION, ORDER, PAY, PO, QUOTE, ROLE, UNIT_OF } from './labels'
@@ -15,8 +15,21 @@ export function Orders() {
       {here.map(o => <a key={o.id} href={`#app-order-${o.id}`} className={s !== 'installed' && o.due < today ? 'late' : ''}><b>{o.customer}</b><span>{o.number}</span><small>{s === 'installed' ? '' : `${t('التسليم', 'Due')} ${date(o.due)}`}</small>{has('sales') && <small>{money(o.totals.total, o.currency)}</small>}</a>)}</section> })}</div>}</Loaded>
   </Page>
 }
+type Purchases = Out<CoreMethods['orders.get']>['purchases']
+/** One order's purchases by supplier. An order panel can show it beside its own blocks. */
+export function SupplierOrders({ orderId, purchases, onChanged }: { orderId: string; purchases: Purchases; onChanged(): unknown }) {
+  const { t, tx, toast } = useApp()
+  const api = useApi()
+  const { busy, act } = useAction()
+  return <section className="panel"><h2>{t('طلبات الموردين', 'Supplier orders')}</h2>
+  {purchases.length ? purchases.map(p => <div key={p.id} className="po"><div className="row between"><h3>{p.supplier} · {p.number} <StateBadge map={PO} k={p.status} /></h3><div className="row">
+    <Button small onClick={() => navigator.clipboard.writeText(`${p.number}\n${p.items.map(i => `${i.qty} ${tx(UNIT_OF[i.unit])} ${tx(i.label)}`).join('\n')}`).then(() => toast(t('انتسخ', 'Copied')), () => toast(t('ما قدرنا ننسخ', 'Could not copy'), true))}>{t('انسخ الطلبية', 'Copy as text')}</Button>
+    {p.status !== 'received' && <Button small disabled={busy} onClick={() => act(async () => { await api('purchases.update', { id: p.id, status: p.status === 'draft' ? 'ordered' : 'received' }); await onChanged() })}>{p.status === 'draft' ? t('علّمها انطلبت', 'Mark ordered') : t('علّمها وصلت', 'Mark received')}</Button>}</div></div>
+    <ul>{p.items.map((i, n) => <li key={n}><b>{i.qty} {tx(UNIT_OF[i.unit])}</b> {tx(i.label)}</li>)}</ul></div>)
+    : <Empty action={<Button disabled={busy} onClick={() => act(async () => { await api('orders.purchase', { id: orderId }); await onChanged() })}>{t('جهّز طلبات الموردين', 'Prepare supplier orders')}</Button>}>{t('بنجمع المواد والقطع حسب كل مورد.', 'Materials and parts are grouped by supplier.')}</Empty>}</section>
+}
 export function OrderPage({ id }: { id: string }) {
-  const { t, tx, ui, date, money, has, toast } = useApp()
+  const { t, tx, ui, date, money, has } = useApp()
   const api = useApi()
   const data = useLoad(() => api('orders.get', { id }), [id])
   const { busy, act } = useAction()
@@ -32,12 +45,7 @@ export function OrderPage({ id }: { id: string }) {
       <ol className="steps">{ORDER_STAGES.map((s, i) => <li key={s} className={i < at ? 'done' : i === at ? 'here' : ''}><button type="button" disabled={!has('orders') || busy || i === at} onClick={() => update({ stage: s })}>{tx(ORDER[s])}</button></li>)}</ol>
       <div className="builder"><div>
         <section className="panel"><h2>{t('القطع', 'Items')}</h2>{o.lines.map(l => <article key={l.id} className="line"><ui.LinePicture input={l.input} /><div><h3>{l.room && `${l.room}: `}{tx(l.calc.title)} × {l.qty}</h3><p>{l.calc.specs.map(s => `${tx(s.label)}: ${tx(s.value)}`).join(' · ')}</p>{l.note && <p><i>{l.note}</i></p>}</div>{has('sales') && <strong>{money(l.calc.unitPrice * l.qty, o.currency)}</strong>}</article>)}</section>
-        {ui.panels?.order ? <ui.panels.order order={o} onChanged={() => void data.reload()} /> : has('orders') && <section className="panel"><h2>{t('طلبات الموردين', 'Supplier orders')}</h2>
-          {purchases.length ? purchases.map(p => <div key={p.id} className="po"><div className="row between"><h3>{p.supplier} · {p.number} <StateBadge map={PO} k={p.status} /></h3><div className="row">
-            <Button small onClick={() => navigator.clipboard.writeText(`${p.number}\n${p.items.map(i => `${i.qty} ${tx(UNIT_OF[i.unit])} ${tx(i.label)}`).join('\n')}`).then(() => toast(t('انتسخ', 'Copied')), () => toast(t('ما قدرنا ننسخ', 'Could not copy'), true))}>{t('انسخ الطلبية', 'Copy as text')}</Button>
-            {p.status !== 'received' && <Button small disabled={busy} onClick={() => act(async () => { await api('purchases.update', { id: p.id, status: p.status === 'draft' ? 'ordered' : 'received' }); await data.reload() })}>{p.status === 'draft' ? t('علّمها انطلبت', 'Mark ordered') : t('علّمها وصلت', 'Mark received')}</Button>}</div></div>
-            <ul>{p.items.map((i, n) => <li key={n}><b>{i.qty} {tx(UNIT_OF[i.unit])}</b> {tx(i.label)}</li>)}</ul></div>)
-            : <Empty action={<Button disabled={busy} onClick={() => act(async () => { await api('orders.purchase', { id }); await data.reload() })}>{t('جهّز طلبات الموردين', 'Prepare supplier orders')}</Button>}>{t('بنجمع المواد والقطع حسب كل مورد.', 'Materials and parts are grouped by supplier.')}</Empty>}</section>}
+        {ui.panels?.order ? <ui.panels.order order={o} onChanged={() => void data.reload()} /> : has('orders') && <SupplierOrders orderId={id} purchases={purchases} onChanged={data.reload} />}
       </div><aside className="panel sticky">
         <h2>{t('المتابعة', 'Tracking')}</h2>
         {has('orders') ? <><TextField label={t('موعد التسليم', 'Due date')} type="date" value={o.due} onChange={due => due && update({ due })} /><Area label={t('ملاحظات الورشة', 'Workshop notes')} value={work ?? o.workNote} onChange={setWork} />

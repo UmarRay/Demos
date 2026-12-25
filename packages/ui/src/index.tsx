@@ -11,9 +11,9 @@ import './styles.css'
 
 export * from './kit'
 export * from './labels'
-export { Bars } from './admin'
+export { Bars, SupplierOrders } from './admin'
 export { Sheet } from './print'
-export { CustomerForm, StateBadge, VisitForm, waLink } from './sales'
+export { CustomerForm, LineModal, StateBadge, TotalsBox, VisitForm, waLink, type LineDraft } from './sales'
 
 const T = (ar: string, en: string): Text => ({ ar, en })
 const DEMO_ROLES: Role[] = ['owner', 'sales', 'workshop', 'platform']
