@@ -37,6 +37,8 @@ export interface SystemUi {
   CustomerLink?: ComponentType<{ token: string }>
   /** Print pages by kind, for links like #print-kind-id. */
   prints?: Record<string, ComponentType<{ id: string }>>
+  /** Extra doors on the demo's start page and in its top bar. */
+  demoLinks?: { label: Text; about: Text; hash: string }[]
 }
 /** Screens by their name in the address. 'customer', 'quote' and 'order' are the pages of one record. */
 export type ScreenId = 'today' | 'customers' | 'customer' | 'quotes' | 'quote' | 'calendar' | 'orders' | 'order' | 'suppliers' | 'reports' | 'team' | 'settings' | 'activity'
