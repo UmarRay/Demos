@@ -34,7 +34,8 @@ export interface Appointment extends Rec {
   start: string; mins: number; status: (typeof VISIT_STATUS)[number]; note: string
 }
 
-export interface BreakdownRow { label: Text; qty: number; unit: string; rate: Money; amount: Money; cost: Money }
+/** tag: groups rows in a system's own reports, for example equipment and kinds of labour. */
+export interface BreakdownRow { label: Text; qty: number; unit: string; rate: Money; amount: Money; cost: Money; tag?: string }
 /**
  * staff: a workshop detail that customers do not see.
  * offer: an alternative with its price. It shows while the quote is open and is dropped from the order.
