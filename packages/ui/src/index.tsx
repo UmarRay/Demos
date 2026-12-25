@@ -107,7 +107,7 @@ function Toast({ note }: { note: { text: string; bad?: boolean } | null }) {
   return <div ref={ref} popover="manual" role="status" className={`toast ${note?.bad ? 'bad' : ''}`}>{note?.text}</div>
 }
 
-export interface Transport { call: RawCall; reset?: () => void; canPrint: boolean }
+export interface Transport { call: RawCall; reset?: () => void; installed: boolean }
 function App({ ui, transport }: { ui: SystemUi; transport: Transport }) {
   const [me, setMe] = useState<{ data?: Me; error?: unknown }>({})
   const [lang, pickLang] = useState<Lang>(() => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'ar' } catch { return 'ar' } })
@@ -119,7 +119,7 @@ function App({ ui, transport }: { ui: SystemUi; transport: Transport }) {
   const toast = useCallback((text: string, bad?: boolean) => { clearTimeout(timer.current); setNote({ text, bad }); timer.current = window.setTimeout(() => setNote(null), bad ? 6000 : 3000) }, [])
   const value = useMemo(() => ({
     ui, call: transport.call, lang, setLang: (l: Lang) => { pickLang(l); try { localStorage.setItem('lang', l) } catch { /* private mode */ } },
-    me: me.data ?? { demo: false, user: null, company: null }, refresh, toast, resetDemo: transport.reset, canPrint: transport.canPrint,
+    me: me.data ?? { demo: false, user: null, company: null }, refresh, toast, resetDemo: transport.reset, installed: transport.installed,
   }), [ui, transport, lang, me, refresh, toast])
   return <AppContext.Provider value={value}><Loaded from={{ data: me.data, error: me.error, reload: refresh }}>{() => <>{me.data!.demo && <DemoBar />}<Router /></>}</Loaded>
     <Toast note={note} /></AppContext.Provider>
@@ -128,7 +128,7 @@ export const mount = (ui: SystemUi, transport: Transport) => createRoot(document
 
 /** Talks to @sys/server. The session lives in an HttpOnly cookie. */
 export const httpTransport = (): Transport => ({
-  canPrint: true,
+  installed: true,
   async call(name, input) {
     const r = await fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input ?? {}) })
     const body = await r.json()

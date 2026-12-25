@@ -225,7 +225,7 @@ function Field2({ label, list, value, onChange }: { label: string; list: string[
 }
 
 export function QuotePage({ id }: { id: string }) {
-  const { t, tx, ui, money, date, has, me, lang, call, canPrint } = useApp()
+  const { t, tx, ui, money, date, has, me, lang, call, installed } = useApp()
   const api = useApi()
   const data = useLoad(() => api('quotes.get', { id }), [id])
   const { busy, act } = useAction()
@@ -250,13 +250,13 @@ export function QuotePage({ id }: { id: string }) {
     const message = lang === 'ar' ? `أهلين ${customer.name}، هاد عرض السعر ${quote.number} من ${tx(me.company!.name)}: ${link}` : `Hi ${customer.name}, here is your quote ${quote.number} from ${tx(me.company!.name)}: ${link}`
     return <Page title={<>{quote.number} <StateBadge map={QUOTE} k={v === last ? state : v.status} /></>} sub={<a href={`#app-customer-${customer.id}`}>{customer.name}</a>} actions={<>
       {orderId && <Button kind="main" onClick={() => go(`app-order-${orderId}`)}>{t('افتح الطلب', 'Open order')}</Button>}
-      {last.status !== 'draft' && <><CopyLink hash={`q-${quote.token}`} label={t('انسخ رابط الزبون', 'Copy customer link')} /><Button onClick={() => go(`q-${quote.token}`)}>{t('شوفه متل الزبون', 'View as customer')}</Button></>}
-      <Button onClick={() => go(`print-quote-${id}`)}>{canPrint ? t('طباعة أو PDF', 'Print or PDF') : t('نسخة الطباعة', 'Print view')}</Button>
-      {last.status === 'draft' && <Button kind="main" disabled={busy} onClick={() => act(async () => put(await api('quotes.send', { id })), t('صار العرض جاهز، ابعت الرابط للزبون', 'Quote is live. Share the link'))}>{t('جهّز رابط الزبون', 'Publish to customer')}</Button>}
+      {last.status !== 'draft' && <>{installed && <CopyLink hash={`q-${quote.token}`} label={t('انسخ رابط الزبون', 'Copy customer link')} />}<Button onClick={() => go(`q-${quote.token}`)}>{t('شوفه متل الزبون', 'View as customer')}</Button></>}
+      <Button onClick={() => go(`print-quote-${id}`)}>{installed ? t('طباعة أو PDF', 'Print or PDF') : t('نسخة الطباعة', 'Print view')}</Button>
+      {last.status === 'draft' && <Button kind="main" disabled={busy} onClick={() => act(async () => put(await api('quotes.send', { id })), installed ? t('صار العرض جاهز، ابعت الرابط للزبون', 'Quote is live. Share the link') : t('صار العرض جاهز، شوفه متل الزبون', 'Quote is live. View it as the customer'))}>{t('جهّز رابط الزبون', 'Publish to customer')}</Button>}
     </>}>
       {quote.versions.length > 1 && <div className="chips versions">{quote.versions.map(x => <button key={x.n} type="button" aria-pressed={x === v} onClick={() => setShown(x.n)}>{t('نسخة', 'Version')} {x.n} · {tx(QUOTE[x.status][0])}</button>)}</div>}
       {last.status === 'sent' && <div className="notice"><p>{last.viewedAt ? t(`الزبون فتح العرض ${last.views} مرات، أول مرة ${date(last.viewedAt)}.`, `Opened ${last.views} times, first on ${date(last.viewedAt)}.`) : t('الزبون لسا ما فتح العرض.', 'The customer has not opened it yet.')} {t('أي تعديل هلأ بيعمل نسخة جديدة.', 'Any change now starts a new version.')}</p>
-        <div className="row">{customer.phone && <a className="btn plain small" target="_blank" rel="noreferrer" href={waLink(customer.phone, message)}>{t('ابعته واتساب', 'Send on WhatsApp')}</a>}<Button small onClick={() => setApprove({ by: customer.name, picked: [] })}>{t('الزبون وافق شفهي', 'Agreed in person')}</Button></div></div>}
+        <div className="row">{installed && customer.phone && <a className="btn plain small" target="_blank" rel="noreferrer" href={waLink(customer.phone, message)}>{t('ابعته واتساب', 'Send on WhatsApp')}</a>}<Button small onClick={() => setApprove({ by: customer.name, picked: [] })}>{t('الزبون وافق شفهي', 'Agreed in person')}</Button></div></div>}
       {last.status === 'declined' && <div className="notice"><p>{t('سبب الرفض:', 'Reason:')} {last.reason || t('ما ذكر سبب', 'none given')}</p></div>}
       <div className="builder">
         <div>

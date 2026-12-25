@@ -5,9 +5,9 @@ import { PAY } from './labels'
 import { TotalsBox } from './sales'
 
 function Sheet({ title, number, date: when, to, back, children }: { title: string; number: string; date: string; to: string[]; back: string; children: ReactNode }) {
-  const { t, tx, me, date, canPrint } = useApp()
+  const { t, tx, me, date, installed } = useApp()
   const c = me.company!
-  return <div className="paperwrap"><div className="noprint row"><a className="btn plain" href={`#${back}`}>{t('رجوع', 'Back')}</a>{canPrint ? <Button kind="main" onClick={() => print()}>{t('طباعة أو حفظ PDF', 'Print or save as PDF')}</Button> : <span>{t('الطباعة وحفظ PDF بيشتغلوا بالنسخة المركّبة على سيرفر.', 'Printing and PDF work in the installed version.')}</span>}</div>
+  return <div className="paperwrap"><div className="noprint row"><a className="btn plain" href={`#${back}`}>{t('رجوع', 'Back')}</a>{installed ? <Button kind="main" onClick={() => print()}>{t('طباعة أو حفظ PDF', 'Print or save as PDF')}</Button> : <span>{t('الطباعة وحفظ PDF بيشتغلوا بالنسخة المركّبة على سيرفر.', 'Printing and PDF work in the installed version.')}</span>}</div>
     <article className="paper"><header><div><h1>{title}</h1><p>{number} · {date(when)}</p></div><div><b>{tx(c.name)}</b><p>{tx(c.settings.address)}</p><p dir="ltr">{c.settings.phone}</p></div></header><p className="to">{to.filter(Boolean).join(' · ')}</p>{children}</article></div>
 }
 const Items = ({ lines, currency }: { lines: Line[]; currency?: string }) => {

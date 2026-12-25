@@ -15,7 +15,7 @@ export function transport(): Transport {
   const api = createApi(methods, store, { demo: true })
   let session = read(SESSION) ?? undefined
   return {
-    canPrint: false,
+    installed: false,
     async call(name, input) {
       const r = await api(name, structuredClone(input), session)
       if (r.session !== undefined) { session = r.session ?? undefined; write(SESSION, r.session) }

@@ -20,7 +20,9 @@ export interface SystemUi {
 }
 interface AppState {
   ui: SystemUi; call: RawCall; lang: Lang; setLang(l: Lang): void; me: Me; refresh(): Promise<void>
-  toast(text: string, bad?: boolean): void; resetDemo?: () => void; canPrint: boolean
+  toast(text: string, bad?: boolean): void; resetDemo?: () => void
+  /** False in the one-page demo, where links cannot be shared and printing is blocked. */
+  installed: boolean
 }
 export const AppContext = createContext<AppState>(null as unknown as AppState)
 

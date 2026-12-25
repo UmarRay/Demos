@@ -113,7 +113,7 @@ export function Team() {
   </Page>
 }
 export function SettingsPage() {
-  const { t, lang, me, refresh } = useApp()
+  const { t, lang, me, refresh, installed } = useApp()
   const api = useApi()
   const { busy, act } = useAction()
   const [name, setName] = useState(me.company!.name)
@@ -131,7 +131,7 @@ export function SettingsPage() {
         <Pick label={t('وحدة القياس', 'Measuring unit')} value={s.unit} onChange={unit => up({ unit })} items={[{ id: 'cm', label: t('سنتيمتر', 'Centimetres') }, { id: 'mm', label: t('مليمتر', 'Millimetres') }, { id: 'm', label: t('متر', 'Metres') }, { id: 'in', label: t('إنش', 'Inches') }]} /></div>
         <Check label={t('الأسعار بالكتالوج شاملة الضريبة', 'Catalog prices already include tax')} value={s.taxInclusive} onChange={taxInclusive => up({ taxInclusive })} /></section>
       <section className="panel"><h2>{t('العروض', 'Quotes')}</h2><div className="grid2"><NumField label={t('الدفعة الأولى', 'Deposit')} suffix="%" value={s.depositPct} onChange={depositPct => up({ depositPct })} /><NumField label={t('مدة صلاحية العرض', 'Quote is valid for')} suffix={t('يوم', 'days')} value={s.validDays} onChange={n => up({ validDays: Math.round(n) })} /><TextPair area label={t('الشروط', 'Terms')} value={s.terms} onChange={terms => up({ terms })} /></div></section>
-      <section className="panel"><h2>{t('الموقع العام والمواعيد', 'Public site and visits')}</h2><p><a href={`#site-${me.company!.slug}`}>{linkTo(`site-${me.company!.slug}`)}</a></p><Check label={t('اعرض الأسعار للزوار', 'Show prices to visitors')} value={s.publicPrices} onChange={publicPrices => up({ publicPrices })} />
+      <section className="panel"><h2>{t('الموقع العام والمواعيد', 'Public site and visits')}</h2><p><a href={`#site-${me.company!.slug}`}>{installed ? linkTo(`site-${me.company!.slug}`) : t('افتح الموقع العام', 'Open the public site')}</a></p><Check label={t('اعرض الأسعار للزوار', 'Show prices to visitors')} value={s.publicPrices} onChange={publicPrices => up({ publicPrices })} />
         <div className="grid2"><NumField label={t('أول موعد الساعة', 'First visit at')} value={s.openHour} onChange={n => up({ openHour: Math.round(n) })} /><NumField label={t('الإغلاق الساعة', 'Closing at')} value={s.closeHour} onChange={n => up({ closeHour: Math.round(n) })} /><NumField label={t('مدة زيارة القياس', 'Measuring visit')} suffix={t('دقيقة', 'min')} value={s.visitMins} onChange={n => up({ visitMins: Math.round(n) })} /></div>
         <fieldset><legend>{t('أيام العطلة', 'Days off')}</legend><div className="row">{[0, 1, 2, 3, 4, 5, 6].map(d => <Check key={d} label={day.format(new Date(2026, 1, 1 + d))} value={s.daysOff.includes(d)} onChange={on => up({ daysOff: on ? [...s.daysOff, d] : s.daysOff.filter(x => x !== d) })} />)}</div></fieldset></section>
       <div className="savebar"><Button type="submit" kind="main" disabled={busy}>{t('احفظ الإعدادات', 'Save settings')}</Button></div>
